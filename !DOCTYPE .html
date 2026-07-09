@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة خامات وغزل مصنع برفكت - نسخة احترافية (ERP)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #0b0f19; color: #f3f4f6; padding: 20px; padding-top: 50px; }
+
+        #connection-bar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 35px; display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: bold; z-index: 99999; transition: all 0.3s ease; color: #fff;
+        }
+        .status-online { background-color: #34d399; color: #000 !important; }
+        .status-offline { background-color: #ef4444; }
+
+        header {
+            background: linear-gradient(135deg, #1e293b, #0f172a); padding: 20px; border-radius: 12px; margin-bottom: 25px;
+            border: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        header h1 { font-size: 24px; color: #38bdf8; font-weight: 700; }
+        header p { color: #94a3b8; font-size: 14px; margin-top: 5px; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #334155; padding-bottom: 10px; flex-wrap: wrap; }
+        .tab-btn {
+            background-color: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 10px 18px; border-radius: 8px;
+            cursor: pointer; font-weight: 600; transition: all 0.3s ease;
+        }
+        .tab-btn.active, .tab-btn:hover { background-color: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+        
+        .tab-btn.log-tab { background-color: #3f3f46; color: #e4e4e7; border-color: #52525b; }
+        .tab-btn.log-tab:hover, .tab-btn.log-tab.active { background-color: #f59e0b; color: #000; border-color: #f59e0b; }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .kpi-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .kpi-card.blue::before { background-color: #38bdf8; }
+        .kpi-card.green::before { background-color: #34d399; }
+        .kpi-card.purple::before { background-color: #a78bfa; }
+        .kpi-card.orange::before { background-color: #f97316; }
+        .kpi-title { font-size: 14px; color: #94a3b8; margin-bottom: 10px; }
+        .kpi-value { font-size: 22px; font-weight: 700; color: #ffffff; }
+        .kpi-subtext { font-size: 11px; color: #64748b; margin-top: 5px; }
+
+        .supplier-blocks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .supplier-block-card { background: linear-gradient(135deg, #1e293b, #111827); border: 1px solid #334155; border-radius: 10px; padding: 15px; cursor: pointer; transition: all 0.2s ease; position: relative; }
+        .supplier-block-card:hover, .supplier-block-card.selected { border-color: #38bdf8; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.2); }
+        .supplier-block-card .btn-delete-block { position: absolute; top: 8px; left: 8px; background: rgba(239, 68, 68, 0.2); color: #f87171; border: none; width: 22px; height: 22px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .supplier-block-card .btn-delete-block:hover { background: #ef4444; color: white; }
+        .supplier-block-card input.edit-name-input { background: transparent; border: none; border-bottom: 1px dashed #64748b; color: white; font-size: 15px; font-weight: bold; width: 75%; margin-bottom: 8px; padding: 2px; }
+        .supplier-block-card .breakdown-text { font-size: 11px; color: #94a3b8; background: rgba(0,0,0,0.2); padding: 4px 8px; border-radius: 6px; margin-top: 5px; line-height: 1.5; }
+        .balance-tag { margin-top: 8px; display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .balance-tag.due { background-color: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .balance-tag.zero { background-color: rgba(52, 211, 153, 0.15); color: #34d399; }
+
+        .section-card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); margin-bottom: 25px; }
+        .section-title { font-size: 18px; color: #f3f4f6; font-weight: 600; border-right: 4px solid #38bdf8; padding-right: 10px; margin-bottom: 20px; }
+        .btn { background-color: #38bdf8; color: #0f172a; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: background 0.2s; }
+        .btn:hover { background-color: #7dd3fc; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-danger { background-color: #ef4444; color: white; padding: 4px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-success { background-color: #34d399; color: #000; padding: 4px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+
+        .table-container { overflow-x: auto; margin-top: 15px; margin-bottom: 5px; max-height: 500px; }
+        table { width: 100%; border-collapse: collapse; text-align: right; }
+        th { background-color: #1f2937; color: #9ca3af; font-weight: 600; padding: 12px 16px; font-size: 14px; border-bottom: 2px solid #374151; position: sticky; top: 0; z-index: 10;}
+        td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #1f2937; color: #e5e7eb; }
+        tr:hover { background-color: rgba(255,255,255,0.02); }
+        
+        /* Filter & Restore CSS */
+        table tr.deleted-row { display: none; }
+        table.show-deleted-mode tr.deleted-row:not(.hidden-by-filter) { display: table-row !important; background-color: rgba(239, 68, 68, 0.15); border: 1px dashed #ef4444; opacity: 0.8; }
+        table tr.hidden-by-filter { display: none !important; }
+        tr.deleted-row .btn-delete { display: none; }
+        tr.deleted-row .btn-restore { display: inline-block !important; }
+        tr:not(.deleted-row) .btn-restore { display: none; }
+
+        /* Toolbar CSS */
+        .btn-filter { background: #475569; color: #fff; transition: all 0.2s; }
+        .btn-filter.active { background-color: #38bdf8 !important; color: #000 !important; font-weight: bold; }
+        .toolbar-toggle-btn { background-color: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; margin-bottom: 10px; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s; }
+        .toolbar-toggle-btn:hover { background-color: #334155; }
+
+        input, select { width: 100%; background-color: #1f2937; border: 1px solid #374151; color: white; padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+        input:invalid { border-color: #ef4444; }
+
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; background: #1e293b; padding: 15px; border-radius: 10px; margin-bottom: 20px; align-items: flex-end; }
+        .grid-form label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 5px; }
+        .recipe-box { background: #111827; border: 1px dashed #334155; padding: 10px; border-radius: 6px; margin-top: 5px; transition: border-color 0.3s; }
+
+        #password-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #0b0f19; z-index: 999999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .login-box { background: #111827; padding: 30px; border-radius: 12px; border: 1px solid #334155; text-align: center; max-width: 350px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+
+        #toast-container { position: fixed; bottom: 20px; left: 20px; z-index: 20000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1e293b; border-right: 4px solid #38bdf8; color: #fff; padding: 15px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.4); animation: slideIn 0.3s forwards; display: flex; align-items: center; gap: 10px; }
+        .toast.success { border-color: #34d399; }
+        .toast.error { border-color: #ef4444; }
+        @keyframes slideIn { from{transform: translateX(-100%);} to{transform: translateX(0);} }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(3px); z-index: 100000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-box { background: #111827; border: 1px solid #334155; border-radius: 12px; padding: 25px; width: 90%; max-width: 450px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); transition: transform 0.3s; }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        .modal-title { font-size: 18px; color: #f3f4f6; margin-bottom: 15px; font-weight: bold; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .modal-body { font-size: 14px; color: #94a3b8; margin-bottom: 25px; line-height: 1.6; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-cancel { background: #334155; color: white; }
+        .btn-cancel:hover { background: #475569; }
+
+        .loading-spinner { display: none; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="connection-bar" class="status-online">متصل بالنظام ✅</div>
+
+    <div id="password-screen">
+        <div class="login-box">
+            <h2 style="color:#38bdf8; margin-bottom:10px; font-size:18px;">🔒 نظام حماية شركة Perfect</h2>
+            <p style="color:#94a3b8; font-size:12px; margin-bottom:20px;">الرجاء إدخال اسم المستخدم وكلمة المرور</p>
+            <input type="text" id="app-username-input" placeholder="اسم المستخدم" style="text-align:center; margin-bottom:10px; padding:10px;">
+            <input type="password" id="app-pass-input" placeholder="كلمة المرور" style="text-align:center; margin-bottom:15px; padding:10px;">
+            <button class="btn" style="width:100%; padding:10px;" onclick="checkPassword()">دخول النظام</button>
+            <p id="login-err" style="color:#ef4444; font-size:12px; margin-top:10px; display:none;">⚠️ البيانات غير صحيحة!</p>
+        </div>
+    </div>
+
+    <header>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>نظام إدارة خامات وغزل مصنع برفكت 🏭</h1>
+                <p>تطبيق مالي وإنتاجي متكامل - يدعم نظام "مكونات التركيبة حُر الإضافة"، إحصائيات الإنفاق الكلي والتحذيرات الأمنية المتقدمة.</p>
+            </div>
+            <button class="btn" id="save-system-btn" onclick="saveSystemData(true)" style="display: flex; align-items: center;">
+                <span class="loading-spinner" id="save-spinner"></span>
+                💾 حفظ البيانات ومزامنتها
+            </button>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(this, 'dashboard')">📊 لوحة التحكم (الداشبورد)</button>
+        <button class="tab-btn" onclick="switchTab(this, 'raw-materials')">📦 1- توريد الخامات لبرفكت</button>
+        <button class="tab-btn" onclick="switchTab(this, 'suppliers-view')">👥 2- حسابات الموردين والكميات الموردة</button>
+        <button class="tab-btn" onclick="switchTab(this, 'production')">⚙️ 3- الإنتاج اليومي للغزل (التركيبات)</button>
+        <button class="tab-btn" onclick="switchTab(this, 'perfect-fees')">💰 4- مصنعية شركة برفكت وحساباتها</button>
+        <button class="tab-btn" onclick="switchTab(this, 'sales')">🛒 5- مبيعات الغزل التام</button>
+        <button class="tab-btn" onclick="switchTab(this, 'customers-view')">🤝 6- حسابات العملاء وكميات النمر</button>
+        <button class="tab-btn" onclick="switchTab(this, 'expenses-view')">💸 7- المصروفات العمومية والنثريات</button>
+        <button class="tab-btn" onclick="switchTab(this, 'stock')">🏪 8- جرد رصيد الغزل على الأرض</button>
+        <button class="tab-btn log-tab" onclick="switchTab(this, 'audit-log')">🛡️ 9- سجل الحركات (Audit Log)</button>
+    </div>
+
+    <div id="dashboard" class="tab-content active">
+        <h3 class="section-title">📦 موقف الخامات الحالي لدى مصنع برفكت</h3>
+        <div class="kpi-grid">
+            <div class="kpi-card blue"><div class="kpi-title">إجمالي القطن المورد</div><div class="kpi-value" id="dash-cotton-in">0 كجم</div></div>
+            <div class="kpi-card purple"><div class="kpi-title">المستهلك في الغزل (قطن كلي)</div><div class="kpi-value" id="dash-cotton-out">0 كجم</div></div>
+            <div class="kpi-card green"><div class="kpi-title">رصيد القطن المتبقي لديهم</div><div class="kpi-value" id="dash-cotton-stock" style="color:#34d399;">0 كجم</div></div>
+        </div>
+        <div class="kpi-grid">
+            <div class="kpi-card blue"><div class="kpi-title">إجمالي البوليستر المورد</div><div class="kpi-value" id="dash-poly-in">0 كجم</div></div>
+            <div class="kpi-card purple"><div class="kpi-title">المستهلك في الغزل (بوليستر كلي)</div><div class="kpi-value" id="dash-poly-out">0 كجم</div></div>
+            <div class="kpi-card green"><div class="kpi-title">رصيد البوليستر المتبقي لديهم</div><div class="kpi-value" id="dash-poly-stock" style="color:#34d399;">0 كجم</div></div>
+        </div>
+        
+        <h3 class="section-title">💰 الموقف المالي الشامل وتكلفة المشروع الكلية</h3>
+        <div class="kpi-grid">
+            <div class="kpi-card blue"><div class="kpi-title">إجمالي قيمة شراء فواتير الخامات</div><div class="kpi-value" id="dash-total-cost">0 ج.م</div></div>
+            <div class="kpi-card purple"><div class="kpi-title">إجمالي مصروفات مصنعية مصنع برفكت</div><div class="kpi-value" id="dash-perf-paid">0 ج.م</div><div class="kpi-subtext" id="dash-perf-due" style="color:#f87171;">فاضلهم ليهم: 0 ج.م</div></div>
+            <div class="kpi-card purple"><div class="kpi-title">إجمالي مصاريف النثريات والنقل</div><div class="kpi-value" id="dash-expenses-total">0 ج.م</div></div>
+            <div class="kpi-card orange"><div class="kpi-title">إجمالي ما تم إنفاقه على المشروع حتى الآن</div><div class="kpi-value" id="dash-grand-spent" style="color:#ffb703; font-size:24px;">0 ج.م</div><div class="kpi-subtext">مجموع (الخامات + مسيرات برفكت + النثريات)</div></div>
+        </div>
+
+        <h3 class="section-title">🏪 حركة أرصدة الغزل التام</h3>
+        <div class="kpi-grid">
+            <div class="kpi-card blue"><div class="kpi-title">إجمالي الغزل التام المنتج</div><div class="kpi-value" id="dash-total-prod">0 كجم</div></div>
+            <div class="kpi-card orange"><div class="kpi-title">رصيد الغزل الكلي المتوفر على الأرض</div><div class="kpi-value" id="dash-floor-stock" style="color:#f97316;">0 كجم</div><div class="kpi-subtext">الإنتاج الفعلي الحالي المتبقي بالخزنة</div></div>
+        </div>
+    </div>
+
+    <div id="raw-materials" class="tab-content">
+        <div class="section-card">
+            <div class="section-header" style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                <div class="section-title" style="margin:0;">شيت توريد الخامات لبرفكت</div>
+                <button class="btn" onclick="addRow('raw-table')">➕ إضافة عملية توريد</button>
+            </div>
+            <div class="table-container">
+                <table id="raw-table">
+                    <thead>
+                        <tr>
+                            <th>رقم عملية التوريد</th>
+                            <th>التاريخ</th>
+                            <th>الصنف</th>
+                            <th>نوع الخامة</th>
+                            <th>المورد</th>
+                            <th>اللون</th>
+                            <th>اللوط (Lot)</th>
+                            <th>الكمية</th>
+                            <th>الوحدة</th>
+                            <th>سعر الوحدة</th>
+                            <th>إجمالي القيمة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="suppliers-view" class="tab-content">
+        <div class="section-card">
+            <h3 class="section-title">دفاتر الموردين وبلوكات الاستعلام والدفعات اللاحقة مع كميات المواد</h3>
+            <div class="flex-container" style="background:#1e293b; padding:15px; border-radius:10px; margin-bottom:20px;">
+                <input type="text" id="new-supplier-name" placeholder="اكتب اسم المورد الجديد هنا" style="width:250px; margin-left:10px;">
+                <button class="btn" onclick="addNewSupplier()">➕ حفظ المورد</button>
+            </div>
+            <div class="supplier-blocks-grid" id="supplier-cards-box"></div>
+
+            <div id="supplier-detailed-statement" style="margin-top:30px; border-top:1px solid #334155; padding-top:20px; display:none;">
+                <h3 id="statement-supplier-title" style="color:#38bdf8; margin-bottom:25px;"></h3>
+                
+                <div class="kpi-grid">
+                    <div class="kpi-card blue"><div class="kpi-title">إجمالي قيمة الفواتير</div><div class="kpi-value" id="stmt-sup-val">0 ج.م</div></div>
+                    <div class="kpi-card green"><div class="kpi-title">إجمالي المسدد له</div><div class="kpi-value" id="stmt-sup-paid">0 ج.م</div></div>
+                    <div class="kpi-card orange"><div class="kpi-title">المتبقي له (علينا له)</div><div class="kpi-value" id="stmt-sup-due">0 ج.م</div></div>
+                </div>
+
+                <h4 style="color:#38bdf8; margin-bottom:10px;">💸 إضافة دفعة سداد جديدة للمورد:</h4>
+                <div class="grid-form">
+                    <div><label>التاريخ</label><input type="date" id="p-sup-date"></div>
+                    <div><label>رقم الفاتورة المرتبطة</label><input type="text" id="p-sup-bill" placeholder="مثال: 1254"></div>
+                    <div><label>المبلغ المدفوع (ج.م)</label><input type="text" inputmode="decimal" id="p-sup-amount" value="0"></div>
+                    <div><label>ملاحظات الدفعة</label><input type="text" id="p-sup-notes" placeholder="شيك / نقدي"></div>
+                    <div><button class="btn" type="button" onclick="addSupplierPayment()">حفظ السداد</button></div>
+                </div>
+
+                <h4 style="color:#ffffff; margin-bottom:10px;">📋 فواتير التوريد الخاصة بالمورد</h4>
+                <div class="table-container">
+                    <table id="supplier-bills-table">
+                        <thead>
+                            <tr><th>رقم التوريد</th><th>التاريخ</th><th>الصنف</th><th>نوع الخامة</th><th>اللوط</th><th>الكمية</th><th>السعر</th><th>إجمالي الفاتورة</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <h4 style="color:#ffffff; margin-bottom:10px;">📜 سجل دفعات السداد اللاحقة</h4>
+                <div class="table-container">
+                    <table id="supplier-payments-table">
+                        <thead>
+                            <tr><th>التاريخ</th><th>رقم الفاتورة المرتبطة</th><th>المبلغ المدفوع</th><th>ملاحظات الدفعة</th><th>إجراء</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="production" class="tab-content">
+        <div class="section-card">
+            <div class="section-header" style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                <div class="section-title" style="margin:0;">شيت الإنتاج اليومي للغزل بنظام مكونات خلطة التركيبة (Recipe)</div>
+                <button class="btn" onclick="addRow('prod-table')">➕ إضافة أمر إنتاج جديد</button>
+            </div>
+            <p style="color:#94a3b8; font-size:13px; margin-bottom:15px;">💡 يمكنك الضغط على زر "➕ إضافة خامة للتركيبة" داخل سطر التشغيلة لإضافة 5 أو 6 خامات وألوان مختلفة بنسب حرة ومسحها في أي وقت.</p>
+            
+            <div class="table-container">
+                <table id="prod-table">
+                    <thead>
+                        <tr>
+                            <th>رقم T.R المرتبط</th>
+                            <th>التاريخ</th>
+                            <th>نمرة الخيط</th>
+                            <th>اللون النهائي للخيط</th>
+                            <th>اللوط (Lot)</th>
+                            <th>الكمية المنتجة الكلية (كجم)</th>
+                            <th>عدد الكون المستهلك (قطعة)</th>
+                            <th style="width: 350px; text-align: center;">🎨 مكونات تركيبة الخلطة (الخامة | اللون | النسبة %)</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="perfect-fees" class="tab-content">
+        <div class="section-card">
+            <h3 class="section-title">شيت مصنعية وحسابات شركة برفكت</h3>
+            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">
+                النظام يسحب كميات الغزل المنتجة تلقائياً من مخزون الغزل على الأرض لكل نمرة ويضربها في تكلفة المصنعية المتغيرة المحددة بالأسفل.
+            </p>
+
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-title">إجمالي الفلوس اللي عايزينها (المصنعية الكلية)</div>
+                    <div class="kpi-value" id="perf-total-fees">0 ج.م</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-title">إجمالي الفلوس اللي بعتناها ليهم (المدفوع)</div>
+                    <div class="kpi-value" id="perf-total-paid-sheet">0 ج.م</div>
+                </div>
+                <div class="kpi-card orange">
+                    <div class="kpi-title">باقي لهم كم (المتبقي لبرفكت)</div>
+                    <div class="kpi-value" id="perf-total-due" style="color:#f87171;">0 ج.م</div>
+                </div>
+            </div>
+
+            <div class="grid-form" style="background:#1e293b;">
+                <div><label>تكلفة مصنعية 6/1 (جنيه/كجم)</label><input type="text" inputmode="decimal" id="cost-6-1" value="15" oninput="debouncedRecalculateSystem()"></div>
+                <div><label>تكلفة مصنعية 8/1 (جنيه/كجم)</label><input type="text" inputmode="decimal" id="cost-8-1" value="18" oninput="debouncedRecalculateSystem()"></div>
+                <div><label>تكلفة مصنعية 10/1 (جنيه/كجم)</label><input type="text" inputmode="decimal" id="cost-10-1" value="20" oninput="debouncedRecalculateSystem()"></div>
+                <div><label>تكلفة مصنعية 12/1 (جنيه/كجم)</label><input type="text" inputmode="decimal" id="cost-12-1" value="22" oninput="debouncedRecalculateSystem()"></div>
+            </div>
+
+            <h4 style="color:#38bdf8; margin-bottom:10px;">💸 تسجيل دفعة سداد مرسلة إلى مصنع برفكت:</h4>
+            <div class="grid-form" style="background:#0f172a; border: 1px solid #334155;">
+                <div><label>تاريخ الدفع</label><input type="date" id="p-perf-date"></div>
+                <div><label>المبلغ المرسل (ج.م)</label><input type="text" inputmode="decimal" id="p-perf-amount" value="0"></div>
+                <div><label>رقم إيصال التحويل / ملاحظات</label><input type="text" id="p-perf-notes" placeholder="مثال: إيصال بنكي رقم 50"></div>
+                <div><button class="btn" type="button" onclick="addPerfectPayment()">حفظ الدفعة المرسلة</button></div>
+            </div>
+
+            <h4 style="color:#ffffff; margin-bottom:10px;">📊 تفاصيل الكميات المنتجة وتكلفة المصنعية لكل نمرة غزل</h4>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>نمرة الغزل</th><th>الكمية المنتجة الكلية (كجم)</th><th>سعر تكلفة المصنعية المدخل (للكيلو)</th><th>إجمالي حساب التكلفة الكلية الناتجة</th></tr>
+                    </thead>
+                    <tbody id="tbody-perfect-counts-breakdown"></tbody>
+                </table>
+            </div>
+
+            <h4 style="color:#ffffff; margin-bottom:10px;">📜 سجل الحوالات والدفعات المالية المرسلة لبرفكت</h4>
+            <div class="table-container">
+                <table id="perfect-payments-ledger-table">
+                    <thead>
+                        <tr><th>التاريخ</th><th>المبلغ المرسل (ج.م)</th><th>رقم الإيصال / الملاحظات</th><th>إجراء</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="sales" class="tab-content">
+        <div class="section-card">
+            <div class="section-header" style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                <div class="section-title" style="margin:0;">شيت مبيعات الغزل التام</div>
+                <button class="btn" onclick="addRow('sales-table')">➕ إضافة حركة بيع</button>
+            </div>
+            <div class="table-container">
+                <table id="sales-table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>نمرة الخيط</th>
+                            <th>اللون</th>
+                            <th>اللوط (Lot)</th>
+                            <th>الكمية المباعة (كجم)</th>
+                            <th>اسم العميل</th>
+                            <th>سعر الكيلو</th>
+                            <th>إجمالي الفاتورة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="customers-view" class="tab-content">
+        <div class="section-card">
+            <h3 class="section-title">دفاتر العملاء وبلوكات الاستعلام وتحصيل المبيعات اللاحق مع كميات النمر</h3>
+            <div class="flex-container" style="background:#1e293b; padding:15px; border-radius:10px; margin-bottom:20px;">
+                <input type="text" id="new-customer-name" placeholder="اكتب اسم العميل الجديد هنا" style="width:250px; margin-left:10px;">
+                <button class="btn" onclick="addNewCustomer()">➕ حفظ العميل</button>
+            </div>
+            <div class="customer-blocks-grid" id="customer-cards-box"></div>
+
+            <div id="customer-detailed-statement" style="margin-top:30px; border-top:1px solid #334155; padding-top:20px; display:none;">
+                <h3 id="statement-customer-title" style="color:#34d399; margin-bottom:25px;"></h3>
+                
+                <div class="kpi-grid">
+                    <div class="kpi-card blue"><div class="kpi-title">إجمالي مبيعاته (المطلوب منه)</div><div class="kpi-value" id="stmt-cust-val">0 ج.م</div></div>
+                    <div class="kpi-card green"><div class="kpi-title">إجمالي المحصل منه</div><div class="kpi-value" id="stmt-cust-paid">0 ج.م</div></div>
+                    <div class="kpi-card orange"><div class="kpi-title">المتبقي عليه للشركة</div><div class="kpi-value" id="stmt-cust-due" style="color:#f87171;">0 ج.م</div></div>
+                </div>
+
+                <h4 style="color:#34d399; margin-bottom:10px;">📥 تسجيل دفعة تحصيل نقدية من العميل:</h4>
+                <div class="grid-form" style="background:#111827; border:1px solid #334155;">
+                    <div><label>التاريخ</label><input type="date" id="c-cust-date"></div>
+                    <div><label>رقم الفاتورة المرتبطة</label><input type="text" id="c-cust-bill" placeholder="مثال: الفاتورة رقم 1"></div>
+                    <div><label>المبلغ المحصل (ج.م)</label><input type="text" inputmode="decimal" id="c-cust-amount" value="0"></div>
+                    <div><label>ملاحظات التحصيل</label><input type="text" id="c-cust-notes" placeholder="حوالة / كاش"></div>
+                    <div><button class="btn" style="background-color:#34d399;" type="button" onclick="addCustomerCollection()">حفظ التحصيل</button></div>
+                </div>
+
+                <h4 style="color:#ffffff; margin-bottom:10px;">🛒 فواتير مبيعات الغزل التام للعميل</h4>
+                <div class="table-container">
+                    <table id="customer-sales-table">
+                        <thead>
+                            <tr><th>التاريخ</th><th>نمرة الخيط</th><th>اللون</th><th>اللوط</th><th>الكمية المباعة</th><th>سعر الكيلو</th><th>إجمالي الفاتورة</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <h4 style="color:#ffffff; margin-bottom:10px;">📜 سجل التحصيلات النقدية السابقة من العميل</h4>
+                <div class="table-container">
+                    <table id="customer-collections-table">
+                        <thead>
+                            <tr><th>التاريخ</th><th>رقم الفاتورة المرتبطة</th><th>المبلغ المحصل</th><th>ملاحظات التحصيل</th><th>إجراء</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="expenses-view" class="tab-content">
+        <div class="section-card">
+            <h3 class="section-title">💸 المصروفات العمومية والنثريات + جرد مستودع المستلزمات لبرفكت</h3>
+            
+            <h4 style="color:#38bdf8; margin-bottom:10px;">⚙️ لوحة المعايير والمعدلات الحرة المرجعية لمستلزمات التعبئة:</h4>
+            <div class="grid-form" style="background:#1e293b; margin-bottom:20px;">
+                <div><label>عدد الكونات داخل الشيكارة</label><input type="text" inputmode="decimal" id="cfg-cones-per-bag" value="12" oninput="debouncedRecalculateSystem()"></div>
+                <div><label>وزن الكونة الفارغة الواحدة (كجم)</label><input type="text" inputmode="decimal" id="cfg-cone-weight" value="0.05" oninput="debouncedRecalculateSystem()"></div>
+                <div><label>متوسط وزن الشيكارة التامة (كجم)</label><input type="text" inputmode="decimal" id="cfg-bag-weight" value="30" oninput="debouncedRecalculateSystem()"></div>
+            </div>
+
+            <h4 style="color:#ffffff; margin-bottom:10px;">🏪 الأرصدة الحالية المتبقية من مستلزمات التعبئة لدى Perfect:</h4>
+            <div class="kpi-grid">
+                <div class="kpi-card blue" style="border:1px solid #334155;">
+                    <div class="kpi-title">رصيد الشكاير المتبقي</div>
+                    <div class="kpi-value" id="inv-bags-qty">0 قطعة</div>
+                    <div class="kpi-subtext" id="inv-bags-sub">الوارد: 0 | المستهلك: 0</div>
+                </div>
+                <div class="kpi-card green" style="border:1px solid #334155;">
+                    <div class="kpi-title">رصيد الكون المتبقي حالياً</div>
+                    <div class="kpi-value" id="inv-cones-qty">0 كجم</div>
+                    <div class="kpi-subtext" id="inv-cones-sub">الوارد: 0 كجم | المستهلك: 0</div>
+                </div>
+                <div class="kpi-card orange" style="border:1px solid #334155;">
+                    <div class="kpi-title">رصيد الأربطة المتبقي</div>
+                    <div class="kpi-value" id="inv-straps-qty">0 كجم</div>
+                    <div class="kpi-subtext" id="inv-straps-sub">الوارد: 0 | المستهلك: 0</div>
+                </div>
+            </div>
+
+            <div class="section-header" style="display:flex; justify-content:space-between; margin-top:20px;">
+                <h4 style="color:#ffffff; margin:0;">📋 دفتر تسجيل المصروفات والنثريات ونقل الخامات</h4>
+                <button class="btn" onclick="addRow('expenses-table')">➕ إضافة بند مصروف</button>
+            </div>
+            <div class="table-container">
+                <table id="expenses-table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>بند المصروف / البيان</th>
+                            <th>المبلغ (ج.م)</th>
+                            <th>رقم الإيصال</th>
+                            <th>ملاحظات تفصيلية</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="stock" class="tab-content">
+        <div class="section-card">
+            <div class="section-title">شيت جرد مخزون الغزل التام التلقائي الحر الحالي على الأرض</div>
+            <div class="table-container">
+                <table id="stock-table">
+                    <thead>
+                        <tr><th>نمرة الخيط</th><th>اللون</th><th>اللوط (Lot)</th><th>إجمالي المنتج (كجم)</th><th>إجمالي المباع (كجم)</th><th>المخزون الحالي المتوفر على الأرض</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="audit-log" class="tab-content">
+        <div class="section-card">
+            <div class="section-title" style="border-color:#f59e0b; color:#f59e0b;">🛡️ سجل المراجعة والتتبع (Audit Log) - للمراقبة الأمنية</div>
+            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">هذا السجل يسجل كل عملية إضافة أو حذف أو تعديل تمت داخل النظام للحفاظ على أمان البيانات وعدم ضياع أي حركة مالية (Soft Delete).</p>
+            <div class="table-container">
+                <table id="audit-table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ والوقت</th>
+                            <th>المستخدم</th>
+                            <th>نوع الحركة</th>
+                            <th>القسم / الجدول</th>
+                            <th>رقم السجل (ID)</th>
+                            <th>الإصدار (Ver)</th>
+                            <th>تفاصيل الحركة</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div class="modal-overlay" id="custom-confirm-modal">
+        <div class="modal-box">
+            <div class="modal-title" id="confirm-title">تأكيد الإجراء</div>
+            <div class="modal-body" id="confirm-message">هل أنت متأكد من تنفيذ هذا الإجراء؟</div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="closeCustomConfirm()">إلغاء</button>
+                <button class="btn btn-danger" id="confirm-yes-btn">نعم، متأكد</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // VALIDATION ENGINE (Apps Script Compatible)
+        // ==========================================
+        const ValidationEngine = {
+            sanitizeText: function(text) {
+                if (text === null || text === undefined) return '';
+                return String(text).replace(/[&<>"']/g, function(m) {
+                    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m];
+                });
+            },
+            isValidAmount: function(amount) {
+                return typeof amount === 'number' && !isNaN(amount) && amount >= 0;
+            },
+            validateRecipePercentages: function(percentages) {
+                const sum = percentages.reduce((a, b) => a + b, 0);
+                return sum === 0 || Math.abs(sum - 100) < 0.01; 
+            }
+        };
+
+        // ==========================================
+        // CORE SYSTEM FUNCTIONS & USER TRACKING
+        // ==========================================
+        let currentUser = 'مستخدم غير معروف';
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        let systemAuditLog = [];
+        
+        function addAuditRecord(action, table, recordId, version, details) {
+            const timestamp = new Date().toLocaleString('ar-EG');
+            const isoDate = new Date().toISOString();
+            systemAuditLog.push({ timestamp, isoDate, user: currentUser, action, table, recordId, version, details });
+            renderAuditLog();
+            debouncedSaveSystemData();
+        }
+
+        function renderAuditLog() {
+            const tbody = document.querySelector('#audit-table tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            [...systemAuditLog].reverse().forEach(log => {
+                let actionColor = log.action === 'CREATE' ? '#34d399' : log.action === 'UPDATE' ? '#38bdf8' : log.action === 'RESTORE' ? '#f59e0b' : '#ef4444';
+                let actionText = log.action === 'CREATE' ? 'إضافة' : log.action === 'UPDATE' ? 'تعديل' : log.action === 'RESTORE' ? 'استرجاع' : 'حذف (أرشفة)';
+                
+                let safeUser = ValidationEngine.sanitizeText(log.user);
+                let safeTable = ValidationEngine.sanitizeText(log.table);
+                let safeRecordId = ValidationEngine.sanitizeText(log.recordId);
+                let safeDetails = ValidationEngine.sanitizeText(log.details);
+
+                tbody.innerHTML += `
+                    <tr data-date="${log.isoDate || ''}">
+                        <td style="direction:ltr; text-align:right;">${log.timestamp}</td>
+                        <td>${safeUser}</td>
+                        <td style="color:${actionColor}; font-weight:bold;">${actionText}</td>
+                        <td>${safeTable}</td>
+                        <td style="font-size:11px; color:#94a3b8;">${safeRecordId}</td>
+                        <td>${log.version}</td>
+                        <td style="font-size:12px;">${safeDetails}</td>
+                    </tr>
+                `;
+            });
+            applyTableFilter('audit-table');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = type === 'success' ? `✅ <span>${ValidationEngine.sanitizeText(message)}</span>` : `❌ <span>${ValidationEngine.sanitizeText(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        let confirmCallback = null;
+        function showCustomConfirm(message, callback) {
+            document.getElementById('confirm-message').innerText = message;
+            confirmCallback = callback;
+            document.getElementById('custom-confirm-modal').classList.add('active');
+        }
+        function closeCustomConfirm() {
+            document.getElementById('custom-confirm-modal').classList.remove('active');
+            confirmCallback = null;
+        }
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if(confirmCallback) confirmCallback();
+            closeCustomConfirm();
+        });
+
+        window.addEventListener('online', updateConnStatus);
+        window.addEventListener('offline', updateConnStatus);
+        function updateConnStatus() {
+            const bar = document.getElementById('connection-bar');
+            if(navigator.onLine) {
+                bar.className = 'status-online'; bar.innerText = 'متصل بالنظام محلياً ✅';
+            } else {
+                bar.className = 'status-offline'; bar.innerText = 'انقطع الاتصال ❌';
+            }
+        }
+        updateConnStatus();
+
+        // ==========================================
+        // NUMBER FORMATTING (Thousands Separators)
+        // ==========================================
+        function formatNumberInput(input) {
+            let val = input.value;
+            
+            // Convert Arabic numerals to English numerals for consistent formatting
+            val = val.replace(/[٠-٩]/g, d => String.fromCharCode(d.charCodeAt(0) - 1632))
+                     .replace(/[۰-۹]/g, d => String.fromCharCode(d.charCodeAt(0) - 1776));
+
+            // Strip everything except digits and dot
+            val = val.replace(/[^0-9.]/g, '');
+
+            // Prevent multiple dots
+            let parts = val.split('.');
+            if (parts.length > 2) {
+                parts = [parts[0], parts.slice(1).join('')];
+            }
+
+            // Enforce max 100 for percentage fields
+            if (input.classList.contains('ing-pct')) {
+                let numVal = parseFloat(parts.join('.'));
+                if (numVal > 100) {
+                    parts = ['100'];
+                }
+            }
+
+            // Add commas to the integer part
+            if (parts[0]) {
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
+
+            let formatted = parts.join('.');
+            
+            // Update value and maintain cursor position
+            if (input.value !== formatted) {
+                let caretPos = input.selectionStart;
+                let oldLength = input.value.length;
+                input.value = formatted;
+                let newLength = input.value.length;
+                let newCaretPos = caretPos + (newLength - oldLength);
+                try { input.setSelectionRange(newCaretPos, newCaretPos); } catch(e) {}
+            }
+        }
+
+        document.addEventListener('input', function(e) {
+            if (e.target.tagName === 'INPUT' && e.target.getAttribute('inputmode') === 'decimal') {
+                formatNumberInput(e.target);
+            }
+        });
+
+        // ==========================================
+        // TOOLBARS: FILTER, SORT, SEARCH
+        // ==========================================
+        const toolbarHTML = `
+        <div class="table-toolbar" style="background:#1e293b; padding:12px; border-radius:8px; margin-bottom:15px; border:1px solid #334155; display:none;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <input type="text" class="toolbar-search" placeholder="🔍 بحث سريع في الجدول..." style="flex:1; min-width:200px; padding:6px 10px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff;">
+                <select class="toolbar-sort" style="padding:6px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff;">
+                    <option value="">ترتيب حسب...</option>
+                    <option value="date-desc">التاريخ: الأحدث أولاً</option>
+                    <option value="date-asc">التاريخ: الأقدم أولاً</option>
+                    <option value="qty-desc">الكمية: الأكبر</option>
+                    <option value="qty-asc">الكمية: الأصغر</option>
+                    <option value="val-desc">المبلغ/السعر: الأعلى</option>
+                    <option value="val-asc">المبلغ/السعر: الأقل</option>
+                </select>
+                <label style="color:#f3f4f6; font-size:13px; display:flex; align-items:center; gap:5px; cursor:pointer; background:#334155; padding:6px 10px; border-radius:6px;">
+                    <input type="checkbox" class="toolbar-show-deleted"> إظهار المحذوف
+                </label>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span style="color:#94a3b8; font-size:12px;">من:</span>
+                <input type="date" class="toolbar-date-from" style="padding:4px; border-radius:4px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12px;">
+                <span style="color:#94a3b8; font-size:12px;">إلى:</span>
+                <input type="date" class="toolbar-date-to" style="padding:4px; border-radius:4px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12px;">
+                <button class="btn-filter" data-range="today" style="padding:4px 8px; font-size:11px; border-radius:4px; border:none; cursor:pointer;">اليوم</button>
+                <button class="btn-filter" data-range="week" style="padding:4px 8px; font-size:11px; border-radius:4px; border:none; cursor:pointer;">هذا الأسبوع</button>
+                <button class="btn-filter" data-range="month" style="padding:4px 8px; font-size:11px; border-radius:4px; border:none; cursor:pointer;">هذا الشهر</button>
+                <button class="btn-filter" data-range="year" style="padding:4px 8px; font-size:11px; border-radius:4px; border:none; cursor:pointer;">هذه السنة</button>
+                <button class="btn-filter" data-range="all" style="padding:4px 8px; font-size:11px; border-radius:4px; border:none; cursor:pointer;">الكل</button>
+            </div>
+        </div>
+        `;
+
+        function initToolbars() {
+            document.querySelectorAll('.table-container').forEach(container => {
+                const table = container.querySelector('table');
+                if(!table || !table.id) return;
+                const tableId = table.id;
+
+                const toolbarWrapper = document.createElement('div');
+                toolbarWrapper.innerHTML = toolbarHTML;
+                const toolbar = toolbarWrapper.firstElementChild;
+                toolbar.dataset.target = tableId;
+                
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'toolbar-toggle-btn';
+                toggleBtn.innerHTML = '🔍 فلترة وبحث';
+                toggleBtn.onclick = () => {
+                    const isHidden = toolbar.style.display === 'none';
+                    toolbar.style.display = isHidden ? 'block' : 'none';
+                };
+                container.parentNode.insertBefore(toggleBtn, container);
+                container.parentNode.insertBefore(toolbar, container);
+                
+                toolbar.querySelector('.toolbar-search').addEventListener('input', () => applyTableFilter(tableId));
+                toolbar.querySelector('.toolbar-show-deleted').addEventListener('change', () => applyTableFilter(tableId));
+                toolbar.querySelector('.toolbar-sort').addEventListener('change', () => sortTable(tableId));
+                
+                const removeActiveFilters = () => {
+                    toolbar.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+                };
+
+                toolbar.querySelector('.toolbar-date-from').addEventListener('input', () => {
+                    removeActiveFilters();
+                    applyTableFilter(tableId);
+                });
+                toolbar.querySelector('.toolbar-date-to').addEventListener('input', () => {
+                    removeActiveFilters();
+                    applyTableFilter(tableId);
+                });
+                
+                toolbar.querySelectorAll('.btn-filter').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        setDateRange(toolbar, btn.dataset.range, btn);
+                    });
+                });
+                
+                const footer = document.createElement('div');
+                footer.id = `last-updated-${tableId}`;
+                footer.className = 'last-updated-text';
+                footer.style = 'font-size:11px; color:#64748b; margin-top:5px; text-align:left;';
+                footer.innerText = 'لم يتم التحديث بعد';
+                container.parentNode.insertBefore(footer, container.nextSibling);
+            });
+        }
+
+        function updateLastUpdated(tableId) {
+            const el = document.getElementById(`last-updated-${tableId}`);
+            if(el) {
+                el.innerText = `آخر تحديث بواسطة ${currentUser} في ${new Date().toLocaleString('ar-EG')}`;
+            }
+        }
+
+        function setDateRange(toolbar, rangeType, clickedBtn) {
+            toolbar.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+            if (clickedBtn) clickedBtn.classList.add('active');
+
+            const fromInput = toolbar.querySelector('.toolbar-date-from');
+            const toInput = toolbar.querySelector('.toolbar-date-to');
+            const today = new Date();
+            
+            const formatDate = (d) => {
+                const tzOffset = d.getTimezoneOffset() * 60000;
+                return (new Date(d - tzOffset)).toISOString().split('T')[0];
+            };
+            
+            if(rangeType === 'all') {
+                fromInput.value = ''; toInput.value = '';
+            } else if(rangeType === 'today') {
+                fromInput.value = formatDate(today);
+                toInput.value = formatDate(today);
+            } else if(rangeType === 'week') {
+                const first = today.getDate() - today.getDay(); 
+                const firstDay = new Date(today.setDate(first));
+                fromInput.value = formatDate(firstDay);
+                toInput.value = formatDate(new Date());
+            } else if(rangeType === 'month') {
+                const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+                fromInput.value = formatDate(firstDay);
+                toInput.value = formatDate(new Date());
+            } else if(rangeType === 'year') {
+                const firstDay = new Date(today.getFullYear(), 0, 1);
+                fromInput.value = formatDate(firstDay);
+                toInput.value = formatDate(new Date());
+            }
+            
+            applyTableFilter(toolbar.dataset.target);
+        }
+
+        function applyTableFilter(tableId) {
+            const toolbar = document.querySelector(`.table-toolbar[data-target="${tableId}"]`);
+            if(!toolbar) return;
+            
+            const searchTxt = toolbar.querySelector('.toolbar-search').value.toLowerCase();
+            const showDeleted = toolbar.querySelector('.toolbar-show-deleted').checked;
+            const dateFrom = toolbar.querySelector('.toolbar-date-from').value;
+            const dateTo = toolbar.querySelector('.toolbar-date-to').value;
+            
+            const table = document.getElementById(tableId);
+            if(showDeleted) table.classList.add('show-deleted-mode');
+            else table.classList.remove('show-deleted-mode');
+            
+            const tbody = table.querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                let isDeleted = row.classList.contains('deleted-row');
+                if(isDeleted && !showDeleted) {
+                    row.classList.add('hidden-by-filter');
+                    return;
+                }
+                
+                let rowText = row.textContent.toLowerCase();
+                row.querySelectorAll('input, select').forEach(input => {
+                    rowText += ' ' + input.value.toLowerCase();
+                });
+                
+                if(searchTxt && !rowText.includes(searchTxt)) {
+                    row.classList.add('hidden-by-filter');
+                    return;
+                }
+                
+                let rowDate = extractDate(row);
+                if(rowDate) {
+                    if(dateFrom && rowDate < dateFrom) {
+                        row.classList.add('hidden-by-filter');
+                        return;
+                    }
+                    if(dateTo && rowDate > dateTo) {
+                        row.classList.add('hidden-by-filter');
+                        return;
+                    }
+                }
+                
+                row.classList.remove('hidden-by-filter');
+            });
+        }
+
+        function sortTable(tableId) {
+            const toolbar = document.querySelector(`.table-toolbar[data-target="${tableId}"]`);
+            if(!toolbar) return;
+            const sortVal = toolbar.querySelector('.toolbar-sort').value;
+            if(!sortVal) return;
+            
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            rows.sort((a, b) => {
+                let valA = 0, valB = 0;
+                
+                if(sortVal.startsWith('date')) {
+                    valA = extractDate(a); valB = extractDate(b);
+                    if(valA === valB) return 0;
+                    if(sortVal === 'date-desc') return valA > valB ? -1 : 1;
+                    return valA < valB ? -1 : 1;
+                }
+                
+                if(sortVal.startsWith('qty')) {
+                    valA = extractQty(a); valB = extractQty(b);
+                    if(sortVal === 'qty-desc') return valB - valA;
+                    return valA - valB;
+                }
+                
+                if(sortVal.startsWith('val')) {
+                    valA = extractVal(a); valB = extractVal(b);
+                    if(sortVal === 'val-desc') return valB - valA;
+                    return valA - valB;
+                }
+                return 0;
+            });
+            
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        function extractDate(row) {
+            if(row.dataset.date) return row.dataset.date.split('T')[0];
+            const input = row.querySelector('input[type="date"]');
+            if(input) return input.value;
+            const match = row.textContent.match(/\d{4}-\d{2}-\d{2}/);
+            return match ? match[0] : '';
+        }
+
+        function extractQty(row) {
+            const input = row.querySelector('.qty, .prod-qty, .sales-qty, .cone-qty');
+            if(input) return parseSmartFloat(input.value);
+            const match = row.textContent.match(/([\d,.]+)\s*(كجم|قطعة)/);
+            if(match) return parseSmartFloat(match[1]);
+            return 0;
+        }
+
+        function extractVal(row) {
+            const input = row.querySelector('.price, .sales-price, .exp-amount');
+            if(input) return parseSmartFloat(input.value);
+            const totalEl = row.querySelector('.row-total, .sales-total');
+            if(totalEl) return parseSmartFloat(totalEl.textContent);
+            const match = row.textContent.match(/([\d,.]+)\s*ج\.م/);
+            if(match) return parseSmartFloat(match[1]);
+            return 0;
+        }
+
+        // ==========================================
+        // LOCAL PERSISTENCE & GOOGLE SHEETS API
+        // ==========================================
+        function collectSystemState() {
+            const state = {
+                suppliersList, customersList, supplierPayments, customerCollections, perfectPayments, systemAuditLog,
+                tables: { raw: [], prod: [], sales: [], expenses: [] },
+                config: {
+                    cost6: document.getElementById('cost-6-1').value,
+                    cost8: document.getElementById('cost-8-1').value,
+                    cost10: document.getElementById('cost-10-1').value,
+                    cost12: document.getElementById('cost-12-1').value,
+                    cfgCones: document.getElementById('cfg-cones-per-bag').value,
+                    cfgConeWt: document.getElementById('cfg-cone-weight').value,
+                    cfgBagWt: document.getElementById('cfg-bag-weight').value
+                }
+            };
+
+            document.querySelectorAll('#raw-table tbody tr').forEach(row => {
+                state.tables.raw.push({
+                    id: row.dataset.id, version: row.dataset.version, status: row.dataset.status,
+                    trId: row.cells[0].querySelector('input').value,
+                    date: row.cells[1].querySelector('input').value,
+                    item: row.cells[2].querySelector('select').value,
+                    spec: row.cells[3].querySelector('input').value,
+                    supplier: row.cells[4].querySelector('select').value,
+                    color: row.cells[5].querySelector('input').value,
+                    lot: row.cells[6].querySelector('input').value,
+                    qty: row.cells[7].querySelector('input').value,
+                    unit: row.cells[8].querySelector('input').value,
+                    price: row.cells[9].querySelector('input').value
+                });
+            });
+
+            document.querySelectorAll('#prod-table tbody tr').forEach(row => {
+                let ingredients = [];
+                row.querySelectorAll('.ingredient-row').forEach(ing => {
+                    ingredients.push({
+                        type: ing.querySelector('select').value,
+                        color: ing.querySelectorAll('input')[0].value,
+                        pct: ing.querySelectorAll('input')[1].value
+                    });
+                });
+                state.tables.prod.push({
+                    id: row.dataset.id, version: row.dataset.version, status: row.dataset.status,
+                    trId: row.cells[0].querySelector('input').value,
+                    date: row.cells[1].querySelector('input').value,
+                    count: row.cells[2].querySelector('select').value,
+                    color: row.cells[3].querySelector('input').value,
+                    lot: row.cells[4].querySelector('input').value,
+                    prodQty: row.cells[5].querySelector('input').value,
+                    coneQty: row.cells[6].querySelector('input').value,
+                    ingredients: ingredients
+                });
+            });
+
+            document.querySelectorAll('#sales-table tbody tr').forEach(row => {
+                state.tables.sales.push({
+                    id: row.dataset.id, version: row.dataset.version, status: row.dataset.status,
+                    date: row.cells[0].querySelector('input').value,
+                    count: row.cells[1].querySelector('select').value,
+                    color: row.cells[2].querySelector('input').value,
+                    lot: row.cells[3].querySelector('input').value,
+                    qty: row.cells[4].querySelector('input').value,
+                    customer: row.cells[5].querySelector('select').value,
+                    price: row.cells[6].querySelector('input').value
+                });
+            });
+
+            document.querySelectorAll('#expenses-table tbody tr').forEach(row => {
+                state.tables.expenses.push({
+                    id: row.dataset.id, version: row.dataset.version, status: row.dataset.status,
+                    date: row.cells[0].querySelector('input').value,
+                    item: row.cells[1].querySelector('input').value,
+                    amount: row.cells[2].querySelector('input').value,
+                    receipt: row.cells[3].querySelector('input').value,
+                    notes: row.cells[4].querySelector('input').value
+                });
+            });
+
+            return state;
+        }
+
+        // رابط جوجل سكريبت الخاص بالباك اند
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwQmBk349GGA2ZO-__nRDrLD927YJ0fNZMqzB-U0bcWPrz-e8Pid2xUQh28sMbPEXht/exec";
+
+        async function saveSystemData(showToastMsg = false) {
+            const btn = document.getElementById('save-system-btn');
+            const spinner = document.getElementById('save-spinner');
+            try {
+                if(btn) btn.disabled = true;
+                if(spinner) spinner.style.display = 'inline-block';
+
+                // تجميع البيانات من الواجهة
+                const state = collectSystemState();
+                
+                // 1. الحفظ المحلي في المتصفح
+                localStorage.setItem('erp_system_state', JSON.stringify(state));
+
+                // 2. الرفع المباشر لجوجل شيت عبر API
+                if(navigator.onLine && WEB_APP_URL !== "") {
+                    let response = await fetch(WEB_APP_URL, {
+                        method: 'POST',
+                        body: JSON.stringify(state),
+                        // استخدام text/plain لتجنب مشاكل CORS
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                    });
+                    
+                    let result = await response.json();
+                    if(result.status === "success") {
+                        if(showToastMsg) showToast('تم الحفظ في المتصفح وتحديث جوجل شيت بنجاح ✅', 'success');
+                    } else {
+                        if(showToastMsg) showToast('تم الحفظ محلياً لكن حدث خطأ في جوجل شيت', 'error');
+                    }
+                } else {
+                     if(showToastMsg) showToast('تم الحفظ محلياً فقط 💾', 'success');
+                }
+            } catch(e) {
+                console.error("Error saving data:", e);
+                if(showToastMsg) showToast('حدث خطأ أثناء الاتصال بالخادم: ' + e.message, 'error');
+            } finally {
+                if(btn) btn.disabled = false;
+                if(spinner) spinner.style.display = 'none';
+            }
+        }
+
+        const debouncedSaveSystemData = debounce(() => saveSystemData(false), 1000);
+
+        async function syncDataFromSheets() {
+            if (!navigator.onLine || WEB_APP_URL === "") return;
+            
+            try {
+                showToast('جاري مزامنة البيانات من السيرفر... ⏳', 'success');
+                
+                let response = await fetch(WEB_APP_URL);
+                let result = await response.json();
+                
+                if (result.status === "success") {
+                    // استخراج البيانات بغض النظر عن شكل الاستجابة (سواء بداخل data أو ككائن مباشر)
+                    let stateData = result.data || result.state || result.payload;
+                    if (!stateData && result.tables) {
+                        stateData = result;
+                    }
+                    
+                    if (stateData) {
+                        let stateString = typeof stateData === 'string' ? stateData : JSON.stringify(stateData);
+                        localStorage.setItem('erp_system_state', stateString);
+                        
+                        // إعادة بناء الواجهة بالبيانات الجديدة
+                        const hasData = hydrateFromState();
+                        if (!hasData) {
+                            ['raw-table', 'prod-table', 'sales-table', 'expenses-table'].forEach(id => {
+                                document.querySelector(`#${id} tbody`).innerHTML = '';
+                            });
+                            addRow('raw-table', null, true);
+                            addRow('prod-table', null, true);
+                            addRow('sales-table', null, true);
+                            addRow('expenses-table', null, true);
+                        }
+                        recalculateSystem();
+                        
+                        showToast('تم تحديث البيانات من السحابة بنجاح ✅', 'success');
+                    } else {
+                        showToast('تم الاتصال ولكن لا توجد بيانات محفوظة مسبقاً', 'success');
+                    }
+                } else {
+                    showToast('حدث خطأ أثناء جلب البيانات من السيرفر', 'error');
+                }
+            } catch (e) {
+                console.error("Error syncing data:", e);
+                showToast('فشل الاتصال بالسيرفر لجلب البيانات', 'error');
+            }
+        }
+
+        function hydrateFromState() {
+            const data = localStorage.getItem('erp_system_state');
+            if (!data) return false;
+            try {
+                const state = JSON.parse(data);
+                suppliersList = state.suppliersList || [];
+                customersList = state.customersList || [];
+                supplierPayments = state.supplierPayments || [];
+                customerCollections = state.customerCollections || [];
+                perfectPayments = state.perfectPayments || [];
+                systemAuditLog = state.systemAuditLog || [];
+
+                if (state.config) {
+                    document.getElementById('cost-6-1').value = state.config.cost6 || 15;
+                    document.getElementById('cost-8-1').value = state.config.cost8 || 18;
+                    document.getElementById('cost-10-1').value = state.config.cost10 || 20;
+                    document.getElementById('cost-12-1').value = state.config.cost12 || 22;
+                    document.getElementById('cfg-cones-per-bag').value = state.config.cfgCones || 12;
+                    document.getElementById('cfg-cone-weight').value = state.config.cfgConeWt || 0.05;
+                    document.getElementById('cfg-bag-weight').value = state.config.cfgBagWt || 30;
+                }
+
+                updateAllDropdowns();
+
+                ['raw-table', 'prod-table', 'sales-table', 'expenses-table'].forEach(id => {
+                    document.querySelector(`#${id} tbody`).innerHTML = '';
+                });
+
+                if(state.tables.raw) state.tables.raw.forEach(r => addRow('raw-table', r, true));
+                if(state.tables.prod) state.tables.prod.forEach(r => addRow('prod-table', r, true));
+                if(state.tables.sales) state.tables.sales.forEach(r => addRow('sales-table', r, true));
+                if(state.tables.expenses) state.tables.expenses.forEach(r => addRow('expenses-table', r, true));
+
+                renderAuditLog();
+                return true;
+            } catch (e) {
+                console.error("Error hydrating state:", e);
+                return false;
+            }
+        }
+
+        document.addEventListener('change', function(e) {
+            if(e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+                const row = e.target.closest('tr');
+                if(row && row.dataset.id) {
+                    row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                    const table = row.closest('table');
+                    if(table && table.id) updateLastUpdated(table.id);
+                }
+            }
+        });
+
+        // ==========================================
+        // ORIGINAL BUSINESS LOGIC (Enhanced)
+        // ==========================================
+
+        // ملاحظة: كلمة المرور هذه هي حماية شكلية مؤقتة (Client-side) وليست حماية حقيقية، 
+        // سيتم استبدالها بمصادقة فعلية بعد الربط بالباك اند (Google Apps Script).
+        const APP_PASSWORD = "1234";
+
+        let suppliersList = ["مورد واحد", "مورد اثنين", "مورد ثلاثة", "مورد أربعة"];
+        let customersList = ["عميل واحد", "عميل اثنين", "عميل ثلاثة"];
+        
+        let supplierPayments = [];  
+        let customerCollections = []; 
+        let perfectPayments = []; 
+
+        let selectedSupplierName = null;
+        let selectedCustomerName = null;
+
+        function checkPassword() {
+            let userPass = document.getElementById('app-pass-input').value;
+            let userName = document.getElementById('app-username-input').value.trim();
+            
+            if(!userName) {
+                showToast('الرجاء إدخال اسم المستخدم', 'error');
+                return;
+            }
+
+            if(userPass === APP_PASSWORD) {
+                currentUser = userName;
+                localStorage.setItem('erp_username', userName);
+                document.getElementById('password-screen').style.display = 'none';
+                showToast(`مرحباً بك يا ${ValidationEngine.sanitizeText(userName)}`, 'success');
+            } else {
+                document.getElementById('login-err').style.display = 'block';
+            }
+        }
+
+        function parseSmartFloat(val) {
+            if (!val) return 0;
+            let str = val.toString().replace(/,/g, ''); 
+            let converted = str.replace(/[٠-٩]/g, function (d) {
+                return d.charCodeAt(0) - 1632;
+            }).replace(/[۰-۹]/g, function (d) {
+                return d.charCodeAt(0) - 1776;
+            });
+            let parsed = parseFloat(converted);
+            if(parsed < 0) return 0; 
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function switchTab(btn, tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+            
+            debouncedRecalculateSystem();
+        }
+
+        function updateAllDropdowns() {
+            document.querySelectorAll('.supplier-select').forEach(select => {
+                const currentVal = select.value; select.innerHTML = '';
+                suppliersList.forEach(s => {
+                    let opt = document.createElement('option'); 
+                    opt.value = s; 
+                    opt.textContent = s; 
+                    select.appendChild(opt);
+                });
+                if(currentVal && suppliersList.includes(currentVal)) select.value = currentVal;
+            });
+            document.querySelectorAll('.customer-select').forEach(select => {
+                const currentVal = select.value; select.innerHTML = '';
+                customersList.forEach(c => {
+                    let opt = document.createElement('option'); 
+                    opt.value = c; 
+                    opt.textContent = c; 
+                    select.appendChild(opt);
+                });
+                if(currentVal && customersList.includes(currentVal)) select.value = currentVal;
+            });
+        }
+
+        function addNewSupplier() {
+            let name = document.getElementById('new-supplier-name').value.trim();
+            if(name && !suppliersList.includes(name)) {
+                suppliersList.push(name);
+                document.getElementById('new-supplier-name').value = '';
+                addAuditRecord('CREATE', 'الموردين', generateUUID(), 1, `إضافة مورد جديد: ${name}`);
+                showToast('تم حفظ المورد بنجاح', 'success');
+                updateAllDropdowns();
+                debouncedRecalculateSystem();
+            } else if (suppliersList.includes(name)) {
+                showToast('هذا المورد مسجل بالفعل', 'error');
+            }
+        }
+
+        function addNewCustomer() {
+            let name = document.getElementById('new-customer-name').value.trim();
+            if(name && !customersList.includes(name)) {
+                customersList.push(name);
+                document.getElementById('new-customer-name').value = '';
+                addAuditRecord('CREATE', 'العملاء', generateUUID(), 1, `إضافة عميل جديد: ${name}`);
+                showToast('تم حفظ العميل بنجاح', 'success');
+                updateAllDropdowns();
+                debouncedRecalculateSystem();
+            } else if (customersList.includes(name)) {
+                showToast('هذا العميل مسجل بالفعل', 'error');
+            }
+        }
+
+        function removeSupplierBlock(idx, name) {
+            showCustomConfirm(`⚠️ تحذير أمان هام جداً:\nهل أنت متأكد تماماً من حذف المورد [ ${name} ] من النظام بالكامل؟ الحذف سيمسح كشوفات الحساب التابعة له.`, () => {
+                suppliersList.splice(idx, 1);
+                supplierPayments.forEach(p => { if(p.supplier === name) p.status = 'Deleted'; });
+                if(selectedSupplierName === name) {
+                    selectedSupplierName = null;
+                    document.getElementById('supplier-detailed-statement').style.display = 'none';
+                }
+                addAuditRecord('DELETE', 'الموردين', 'SYS-DEL', 2, `مسح المورد وحركاته: ${name}`);
+                showToast('تم مسح المورد من النظام', 'success');
+                updateAllDropdowns();
+                debouncedRecalculateSystem();
+            });
+        }
+
+        function removeCustomerBlock(idx, name) {
+            showCustomConfirm(`⚠️ تحذير أمان هام جداً:\nهل أنت متأكد تماماً من حذف العميل [ ${name} ] من النظام بالكامل؟ الحذف سيمسح كشوفات الحساب التابعة له.`, () => {
+                customersList.splice(idx, 1);
+                customerCollections.forEach(c => { if(c.customer === name) c.status = 'Deleted'; });
+                if(selectedCustomerName === name) {
+                    selectedCustomerName = null;
+                    document.getElementById('customer-detailed-statement').style.display = 'none';
+                }
+                addAuditRecord('DELETE', 'العملاء', 'SYS-DEL', 2, `مسح العميل وحركاته: ${name}`);
+                showToast('تم مسح العميل من النظام', 'success');
+                updateAllDropdowns();
+                debouncedRecalculateSystem();
+            });
+        }
+
+        function renameSupplier(index, oldName, newName) {
+            newName = newName.trim(); if(!newName || oldName === newName) return;
+            if(suppliersList.includes(newName)) { showToast("هذا الاسم مسجل لمورد آخر.", "error"); return; }
+            suppliersList[index] = newName;
+            document.querySelectorAll('#raw-table tbody tr').forEach(row => {
+                let select = row.querySelector('.supplier-select');
+                if(select && select.value === oldName) {
+                    select.value = newName;
+                    row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                }
+            });
+            supplierPayments.forEach(p => { if(p.supplier === oldName) p.supplier = newName; });
+            if(selectedSupplierName === oldName) selectedSupplierName = newName;
+            addAuditRecord('UPDATE', 'الموردين', 'SYS-REN', 2, `تعديل اسم مورد من ${oldName} إلى ${newName}`);
+            showToast('تم تعديل اسم المورد', 'success');
+            updateAllDropdowns();
+            debouncedRecalculateSystem();
+        }
+
+        function renameCustomer(index, oldName, newName) {
+            newName = newName.trim(); if(!newName || oldName === newName) return;
+            if(customersList.includes(newName)) { showToast("هذا الاسم مسجل لعميل آخر.", "error"); return; }
+            customersList[index] = newName;
+            document.querySelectorAll('#sales-table tbody tr').forEach(row => {
+                let select = row.querySelector('.customer-select');
+                if(select && select.value === oldName) {
+                    select.value = newName;
+                    row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                }
+            });
+            customerCollections.forEach(c => { if(c.customer === oldName) c.customer = newName; });
+            if(selectedCustomerName === oldName) selectedCustomerName = newName;
+            addAuditRecord('UPDATE', 'العملاء', 'SYS-REN', 2, `تعديل اسم عميل من ${oldName} إلى ${newName}`);
+            showToast('تم تعديل اسم العميل', 'success');
+            updateAllDropdowns();
+            debouncedRecalculateSystem();
+        }
+
+        function addRow(tableId, rowData = null, skipRecalc = false) {
+            const tbody = document.getElementById(tableId).getElementsByTagName('tbody')[0];
+            const row = tbody.insertRow();
+            
+            const newId = rowData ? rowData.id : generateUUID();
+            row.dataset.id = newId;
+            row.dataset.version = rowData ? rowData.version : 1;
+            row.dataset.status = rowData ? rowData.status : 'Active';
+            if (row.dataset.status === 'Deleted') row.classList.add('deleted-row');
+
+            if (tableId === 'raw-table') {
+                row.innerHTML = `
+                    <td><input type="text" placeholder="TR-0001" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><input type="date" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><select onchange="debouncedRecalculateSystem()"><option value="قطن">قطن</option><option value="بوليستر">بوليستر</option><option value="شكاير">شكاير</option><option value="كون">كون</option><option value="أربطة">أربطة</option></select></td>
+                    <td><input type="text" placeholder="نوع الخامة" oninput="debouncedRecalculateSystem()"></td>
+                    <td><select class="supplier-select" onchange="debouncedRecalculateSystem()"></select></td>
+                    <td><input type="text" placeholder="اللون" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" placeholder="LOT..." oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="qty" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" value="كجم" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="price" oninput="debouncedRecalculateSystem()"></td>
+                    <td class="row-total" style="font-weight:bold; color:#34d399;">0.00</td>
+                    <td>
+                        <button class="btn-danger btn-delete" onclick="deleteRowWithConfirm(this)">حذف</button>
+                        <button class="btn-success btn-restore" onclick="restoreRowWithConfirm(this)">استرجاع</button>
+                    </td>
+                `;
+                
+                let supSelect = row.cells[4].querySelector('select');
+                supSelect.innerHTML = suppliersList.map(s => {
+                    let safeS = ValidationEngine.sanitizeText(s);
+                    return `<option value="${safeS}">${safeS}</option>`;
+                }).join('');
+
+                if (rowData) {
+                    row.cells[0].querySelector('input').value = rowData.trId || '';
+                    row.cells[1].querySelector('input').value = rowData.date || '';
+                    row.cells[2].querySelector('select').value = rowData.item || 'قطن';
+                    row.cells[3].querySelector('input').value = rowData.spec || '';
+                    supSelect.value = rowData.supplier || '';
+                    row.cells[5].querySelector('input').value = rowData.color || '';
+                    row.cells[6].querySelector('input').value = rowData.lot || '';
+                    row.cells[7].querySelector('input').value = rowData.qty || '0';
+                    row.cells[8].querySelector('input').value = rowData.unit || 'كجم';
+                    row.cells[9].querySelector('input').value = rowData.price || '0';
+                }
+            } else if (tableId === 'prod-table') {
+                row.innerHTML = `
+                    <td><input type="text" placeholder="TR-0001" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><input type="date" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><select onchange="debouncedRecalculateSystem()"><option value="6/1">6/1</option><option value="8/1">8/1</option><option value="10/1">10/1</option><option value="12/1">12/1</option></select></td>
+                    <td><input type="text" placeholder="زيتي / كحلي" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" placeholder="LOT..." oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="prod-qty" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="cone-qty" oninput="debouncedRecalculateSystem()"></td>
+                    <td>
+                        <button class="btn" style="padding:4px 8px; font-size:11px; background:#475569; color:white;" onclick="addRecipeIngredient(this); event.preventDefault();">➕ إضافة خامة للتركيبة</button>
+                        <div class="recipe-box"></div>
+                    </td>
+                    <td>
+                        <button class="btn-danger btn-delete" onclick="deleteRowWithConfirm(this)">حذف</button>
+                        <button class="btn-success btn-restore" onclick="restoreRowWithConfirm(this)">استرجاع</button>
+                    </td>
+                `;
+                
+                if (rowData) {
+                    row.cells[0].querySelector('input').value = rowData.trId || '';
+                    row.cells[1].querySelector('input').value = rowData.date || '';
+                    row.cells[2].querySelector('select').value = rowData.count || '6/1';
+                    row.cells[3].querySelector('input').value = rowData.color || '';
+                    row.cells[4].querySelector('input').value = rowData.lot || '';
+                    row.cells[5].querySelector('input').value = rowData.prodQty || '0';
+                    row.cells[6].querySelector('input').value = rowData.coneQty || '0';
+                    
+                    if (rowData.ingredients && rowData.ingredients.length > 0) {
+                        rowData.ingredients.forEach(ing => addRecipeIngredient(row.cells[7].querySelector('button'), ing, true));
+                    }
+                } else {
+                    addRecipeIngredient(row.cells[7].querySelector('button'), null, true);
+                }
+            } else if (tableId === 'sales-table') {
+                row.innerHTML = `
+                    <td><input type="date" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><select onchange="debouncedRecalculateSystem()"><option value="6/1">6/1</option><option value="8/1">8/1</option><option value="10/1">10/1</option><option value="12/1">12/1</option></select></td>
+                    <td><input type="text" placeholder="اللون" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" placeholder="LOT..." oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="sales-qty" oninput="debouncedRecalculateSystem()"></td>
+                    <td><select class="customer-select" onchange="debouncedRecalculateSystem()"></select></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="sales-price" oninput="debouncedRecalculateSystem()"></td>
+                    <td class="sales-total" style="font-weight:bold; color:#34d399;">0.00</td>
+                    <td>
+                        <button class="btn-danger btn-delete" onclick="deleteRowWithConfirm(this)">حذف</button>
+                        <button class="btn-success btn-restore" onclick="restoreRowWithConfirm(this)">استرجاع</button>
+                    </td>
+                `;
+                
+                let custSelect = row.cells[5].querySelector('select');
+                custSelect.innerHTML = customersList.map(c => {
+                    let safeC = ValidationEngine.sanitizeText(c);
+                    return `<option value="${safeC}">${safeC}</option>`;
+                }).join('');
+
+                if (rowData) {
+                    row.cells[0].querySelector('input').value = rowData.date || '';
+                    row.cells[1].querySelector('select').value = rowData.count || '6/1';
+                    row.cells[2].querySelector('input').value = rowData.color || '';
+                    row.cells[3].querySelector('input').value = rowData.lot || '';
+                    row.cells[4].querySelector('input').value = rowData.qty || '0';
+                    custSelect.value = rowData.customer || '';
+                    row.cells[6].querySelector('input').value = rowData.price || '0';
+                }
+            } else if (tableId === 'expenses-table') {
+                row.innerHTML = `
+                    <td><input type="date" oninput="debouncedRecalculateSystem()" required></td>
+                    <td><input type="text" placeholder="مثال: نقل قطن لوط 01، إكراميات..." oninput="debouncedRecalculateSystem()" required></td>
+                    <td><input type="text" inputmode="decimal" value="0" class="exp-amount" oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" placeholder="وصل رقم..." oninput="debouncedRecalculateSystem()"></td>
+                    <td><input type="text" placeholder="ملاحظات..." oninput="debouncedRecalculateSystem()"></td>
+                    <td>
+                        <button class="btn-danger btn-delete" onclick="deleteRowWithConfirm(this)">حذف</button>
+                        <button class="btn-success btn-restore" onclick="restoreRowWithConfirm(this)">استرجاع</button>
+                    </td>
+                `;
+                
+                if (rowData) {
+                    row.cells[0].querySelector('input').value = rowData.date || '';
+                    row.cells[1].querySelector('input').value = rowData.item || '';
+                    row.cells[2].querySelector('input').value = rowData.amount || '0';
+                    row.cells[3].querySelector('input').value = rowData.receipt || '';
+                    row.cells[4].querySelector('input').value = rowData.notes || '';
+                }
+            }
+            
+            if (!rowData) {
+                addAuditRecord('CREATE', tableId, newId, 1, 'تم فتح سطر جديد بالجدول');
+            }
+
+            updateLastUpdated(tableId);
+
+            if (!skipRecalc) {
+                updateAllDropdowns(); 
+                debouncedRecalculateSystem();
+                applyTableFilter(tableId);
+            }
+        }
+
+        function addRecipeIngredient(btn, ingData = null, skipRecalc = false) {
+            const container = btn.parentNode.querySelector('.recipe-box');
+            const div = document.createElement('div');
+            div.style.display = "flex";
+            div.style.gap = "5px";
+            div.style.marginTop = "5px";
+            div.style.alignItems = "center";
+            div.className = "ingredient-row";
+            
+            div.innerHTML = `
+                <select style="padding:3px; font-size:11px;" onchange="debouncedRecalculateSystem()"><option value="قطن">قطن</option><option value="بوليستر">بوليستر</option></select>
+                <input type="text" placeholder="اللون (أسود/زيتي)" style="padding:3px; font-size:11px;" oninput="debouncedRecalculateSystem()">
+                <input type="text" inputmode="decimal" placeholder="النسبة %" class="ing-pct" style="padding:3px; font-size:11px; width:60px;" oninput="debouncedRecalculateSystem()">
+                <button class="btn-danger" style="padding:2px 6px; font-size:10px;">X</button>
+            `;
+            
+            div.querySelector('.btn-danger').addEventListener('click', function(e) {
+                e.preventDefault();
+                if(confirm('مسح الخامة من التركيبة؟')) {
+                    div.parentNode.removeChild(div);
+                    debouncedRecalculateSystem();
+                }
+            });
+
+            if (ingData) {
+                div.querySelector('select').value = ingData.type || 'قطن';
+                div.querySelectorAll('input')[0].value = ingData.color || '';
+                div.querySelectorAll('input')[1].value = ingData.pct || '';
+            }
+
+            container.appendChild(div);
+            
+            const row = btn.closest('tr');
+            if(row && !ingData) {
+                row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                const table = row.closest('table');
+                if(table && table.id) updateLastUpdated(table.id);
+            }
+
+            if (!skipRecalc) debouncedRecalculateSystem();
+        }
+
+        function deleteRowWithConfirm(btn) {
+            showCustomConfirm("⚠️ تأكيد الحذف:\nهل أنت متأكد من مسح هذا السطر من الجدول؟ سيقوم النظام بأرشفة السطر (Soft Delete) وإعادة احتساب كامل الأرقام.", () => {
+                const row = btn.closest('tr');
+                row.dataset.status = 'Deleted';
+                row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                row.classList.add('deleted-row'); 
+                
+                const table = row.closest('table');
+                
+                addAuditRecord('DELETE', 'جدول بيانات', row.dataset.id, row.dataset.version, 'تم أرشفة السطر وإلغاء تأثيره المالي');
+                showToast('تم أرشفة السطر بنجاح', 'success');
+                
+                if(table && table.id) {
+                    updateLastUpdated(table.id);
+                    applyTableFilter(table.id);
+                }
+                debouncedRecalculateSystem();
+            });
+        }
+
+        function restoreRowWithConfirm(btn) {
+            showCustomConfirm("هل أنت متأكد من استرجاع هذا السجل وإعادة تفعيله؟", () => {
+                const row = btn.closest('tr');
+                row.dataset.status = 'Active';
+                row.dataset.version = parseInt(row.dataset.version || 1) + 1;
+                row.classList.remove('deleted-row');
+                
+                const table = row.closest('table');
+                
+                addAuditRecord('RESTORE', 'جدول بيانات', row.dataset.id, row.dataset.version, 'تم استرجاع السجل');
+                showToast('تم الاسترجاع بنجاح', 'success');
+                
+                if(table && table.id) {
+                    updateLastUpdated(table.id);
+                    applyTableFilter(table.id);
+                }
+                debouncedRecalculateSystem();
+            });
+        }
+
+        function renderSupplierBlocks() {
+            const box = document.getElementById('supplier-cards-box'); box.innerHTML = '';
+            let supData = {};
+            
+            suppliersList.forEach(s => {
+                supData[s] = { val: 0, paid: 0, items: { "قطن": 0, "بوليستر": 0, "شكاير": 0, "كون": 0, "أربطة": 0 } };
+            });
+
+            document.querySelectorAll('#raw-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return; 
+                let selectEl = row.querySelector('.supplier-select');
+                if (!selectEl) return;
+                let sName = selectEl.value;
+                let itemType = row.querySelector('select')?.value;
+                let q = parseSmartFloat(row.querySelector('.qty')?.value);
+                let p = parseSmartFloat(row.querySelector('.price')?.value);
+                if(supData[sName]) {
+                    supData[sName].val += (q * p);
+                    if(supData[sName].items[itemType] !== undefined) {
+                        supData[sName].items[itemType] += q;
+                    }
+                }
+            });
+
+            supplierPayments.forEach(p => { 
+                if(p.status !== 'Deleted' && supData[p.supplier]) supData[p.supplier].paid += p.amount; 
+            });
+
+            suppliersList.forEach((sup, idx) => {
+                let f = supData[sup] || { val: 0, paid: 0, items: {} };
+                let rem = f.val - f.paid;
+                
+                let breakdownStr = Object.keys(f.items).map(k => f.items[k] > 0 ? `${k}: ${f.items[k]}` : '').filter(Boolean).join(' | ');
+                if(!breakdownStr) breakdownStr = "لم يورد خامات بعد";
+
+                let card = document.createElement('div');
+                card.className = `supplier-block-card ${selectedSupplierName === sup ? 'selected' : ''}`;
+                
+                let safeSup = ValidationEngine.sanitizeText(sup);
+                let safeBreakdown = ValidationEngine.sanitizeText(breakdownStr);
+
+                card.innerHTML = `
+                    <button class="btn-delete-block">X</button>
+                    👤 <input type="text" value="${safeSup}" class="edit-name-input">
+                    <p style="font-weight:bold; color:#38bdf8;">إجمالي فواتيره: ${Math.round(f.val).toLocaleString('ar-EG')} ج.م</p>
+                    <div class="breakdown-text">🚚 الـوارد: ${safeBreakdown}</div>
+                    <span class="balance-tag ${rem > 0 ? 'due':'zero'}">${rem > 0 ? 'متبقي له: '+Math.round(rem)+' ج.م':'خالص'}</span>
+                `;
+                
+                card.addEventListener('click', () => selectSupplier(sup));
+                card.querySelector('.btn-delete-block').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeSupplierBlock(idx, sup);
+                });
+                card.querySelector('.edit-name-input').addEventListener('click', (e) => e.stopPropagation());
+                card.querySelector('.edit-name-input').addEventListener('change', (e) => {
+                    renameSupplier(idx, sup, e.target.value);
+                });
+
+                box.appendChild(card);
+            });
+        }
+
+        function renderCustomerBlocks() {
+            const box = document.getElementById('customer-cards-box'); box.innerHTML = '';
+            let custData = {};
+            
+            customersList.forEach(c => {
+                custData[c] = { val: 0, collected: 0, counts: { "6/1": 0, "8/1": 0, "10/1": 0, "12/1": 0 } };
+            });
+
+            document.querySelectorAll('#sales-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return; 
+                let selectEl = row.querySelector('.customer-select');
+                if (!selectEl) return;
+                let cName = selectEl.value;
+                let yarnCount = row.querySelector('select')?.value;
+                let q = parseSmartFloat(row.querySelector('.sales-qty')?.value);
+                let p = parseSmartFloat(row.querySelector('.sales-price')?.value);
+                if(custData[cName]) {
+                    custData[cName].val += (q * p);
+                    if(custData[cName].counts[yarnCount] !== undefined) {
+                        custData[cName].counts[yarnCount] += q;
+                    }
+                }
+            });
+
+            customerCollections.forEach(c => { 
+                if(c.status !== 'Deleted' && custData[c.customer]) custData[c.customer].collected += c.amount; 
+            });
+
+            customersList.forEach((cust, idx) => {
+                let f = custData[cust] || { val: 0, collected: 0, counts: {} };
+                let rem = f.val - f.collected;
+                
+                let breakdownStr = Object.keys(f.counts).map(k => f.counts[k] > 0 ? `نمرة ${k}: ${f.counts[k]} كجم` : '').filter(Boolean).join(' | ');
+                if(!breakdownStr) breakdownStr = "لم يسحب مبيعات بعد";
+
+                let card = document.createElement('div');
+                card.className = `supplier-block-card ${selectedCustomerName === cust ? 'selected' : ''}`;
+                
+                let safeCust = ValidationEngine.sanitizeText(cust);
+                let safeBreakdown = ValidationEngine.sanitizeText(breakdownStr);
+
+                card.innerHTML = `
+                    <button class="btn-delete-block">X</button>
+                    🤝 <input type="text" value="${safeCust}" class="edit-name-input">
+                    <p style="font-weight:bold; color:#34d399;">مشترياته الكلية: ${Math.round(f.val).toLocaleString('ar-EG')} ج.م</p>
+                    <div class="breakdown-text">🧶 مسحوباته: ${safeBreakdown}</div>
+                    <span class="balance-tag ${rem > 0 ? 'due':'zero'}" style="${rem > 0 ? 'background:rgba(239,68,68,0.15); color:#f87171;':''}">${rem > 0 ? 'مطلب منه: '+Math.round(rem)+' ج.م':'خالص الحساب'}</span>
+                `;
+                
+                card.addEventListener('click', () => selectCustomer(cust));
+                card.querySelector('.btn-delete-block').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeCustomerBlock(idx, cust);
+                });
+                card.querySelector('.edit-name-input').addEventListener('click', (e) => e.stopPropagation());
+                card.querySelector('.edit-name-input').addEventListener('change', (e) => {
+                    renameCustomer(idx, cust, e.target.value);
+                });
+
+                box.appendChild(card);
+            });
+        }
+
+        function selectSupplier(name) {
+            selectedSupplierName = name;
+            document.getElementById('supplier-detailed-statement').style.display = 'block';
+            document.getElementById('statement-supplier-title').textContent = `كشف الحساب ومسيرات سداد فواتير المورد: ${name}`;
+            
+            let tbodyBills = document.querySelector('#supplier-bills-table tbody'); tbodyBills.innerHTML = '';
+            let tVal = 0, tPaid = 0;
+
+            document.querySelectorAll('#raw-table tbody tr').forEach(row => {
+                let isDeleted = row.dataset.status === 'Deleted';
+                if(row.querySelector('.supplier-select')?.value !== name) return;
+                
+                let trId = ValidationEngine.sanitizeText(row.cells[0].querySelector('input').value);
+                let date = ValidationEngine.sanitizeText(row.cells[1].querySelector('input').value);
+                let item = ValidationEngine.sanitizeText(row.cells[2].querySelector('select').value);
+                let spec = ValidationEngine.sanitizeText(row.cells[3].querySelector('input').value);
+                let lot = ValidationEngine.sanitizeText(row.cells[6].querySelector('input').value);
+                let q = parseSmartFloat(row.querySelector('.qty').value);
+                let p = parseSmartFloat(row.querySelector('.price').value);
+                let total = q * p; 
+                
+                if(!isDeleted) tVal += total;
+
+                let tr = document.createElement('tr');
+                if(isDeleted) tr.classList.add('deleted-row');
+                tr.innerHTML = `<td><b>${trId}</b></td><td>${date}</td><td>${item}</td><td>${spec}</td><td>${lot}</td><td>${q}</td><td>${p}</td><td style="color:#34d399; font-weight:bold;">${total.toLocaleString('ar-EG')}</td>`;
+                tbodyBills.appendChild(tr);
+            });
+
+            let tbodyPmts = document.querySelector('#supplier-payments-table tbody'); tbodyPmts.innerHTML = '';
+            supplierPayments.forEach((p, pIdx) => {
+                if(p.supplier !== name) return;
+                
+                let isDeleted = p.status === 'Deleted';
+                if(!isDeleted) tPaid += p.amount;
+                
+                let safeDate = ValidationEngine.sanitizeText(p.date);
+                let safeBill = ValidationEngine.sanitizeText(p.bill);
+                let safeNotes = ValidationEngine.sanitizeText(p.notes);
+
+                let tr = document.createElement('tr');
+                if(isDeleted) tr.classList.add('deleted-row');
+                
+                tr.innerHTML = `<td>${safeDate}</td><td>${safeBill}</td><td style="color:#a78bfa; font-weight:bold;">${p.amount.toLocaleString('ar-EG')}</td><td>${safeNotes}</td>
+                <td>
+                    <button class="btn-danger btn-delete">حذف</button>
+                    <button class="btn-success btn-restore">استرجاع</button>
+                </td>`;
+                
+                tr.querySelector('.btn-delete').addEventListener('click', () => deleteSupplierPaymentWithConfirm(pIdx));
+                tr.querySelector('.btn-restore').addEventListener('click', () => restoreSupplierPaymentWithConfirm(pIdx));
+                tbodyPmts.appendChild(tr);
+            });
+
+            document.getElementById('stmt-sup-val').innerText = tVal.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('stmt-sup-paid').innerText = tPaid.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('stmt-sup-due').innerText = (tVal - tPaid).toLocaleString('ar-EG') + ' ج.م';
+            
+            applyTableFilter('supplier-bills-table');
+            applyTableFilter('supplier-payments-table');
+        }
+
+        function selectCustomer(name) {
+            selectedCustomerName = name;
+            document.getElementById('customer-detailed-statement').style.display = 'block';
+            document.getElementById('statement-customer-title').textContent = `كشف الحساب ومسيرات تحصيل العميل: ${name}`;
+            
+            let tbodySales = document.querySelector('#customer-sales-table tbody'); tbodySales.innerHTML = '';
+            let tVal = 0, tCollected = 0;
+
+            document.querySelectorAll('#sales-table tbody tr').forEach(row => {
+                let isDeleted = row.dataset.status === 'Deleted';
+                if(row.querySelector('.customer-select')?.value !== name) return;
+                
+                let date = ValidationEngine.sanitizeText(row.cells[0].querySelector('input').value);
+                let count = ValidationEngine.sanitizeText(row.cells[1].querySelector('select').value);
+                let color = ValidationEngine.sanitizeText(row.cells[2].querySelector('input').value);
+                let lot = ValidationEngine.sanitizeText(row.cells[3].querySelector('input').value);
+                let q = parseSmartFloat(row.querySelector('.sales-qty').value);
+                let p = parseSmartFloat(row.querySelector('.sales-price').value);
+                let total = q * p; 
+                
+                if(!isDeleted) tVal += total;
+
+                let tr = document.createElement('tr');
+                if(isDeleted) tr.classList.add('deleted-row');
+                tr.innerHTML = `<td>${date}</td><td style="color:#38bdf8; font-weight:bold;">${count}</td><td>${color}</td><td>${lot}</td><td>${q}</td><td>${p}</td><td style="color:#34d399; font-weight:bold;">${total.toLocaleString('ar-EG')}</td>`;
+                tbodySales.appendChild(tr);
+            });
+
+            let tbodyColls = document.querySelector('#customer-collections-table tbody'); tbodyColls.innerHTML = '';
+            customerCollections.forEach((c, cIdx) => {
+                if(c.customer !== name) return;
+                
+                let isDeleted = c.status === 'Deleted';
+                if(!isDeleted) tCollected += c.amount;
+                
+                let safeDate = ValidationEngine.sanitizeText(c.date);
+                let safeBill = ValidationEngine.sanitizeText(c.bill);
+                let safeNotes = ValidationEngine.sanitizeText(c.notes);
+
+                let tr = document.createElement('tr');
+                if(isDeleted) tr.classList.add('deleted-row');
+                
+                tr.innerHTML = `<td>${safeDate}</td><td>${safeBill}</td><td style="color:#34d399; font-weight:bold;">${c.amount.toLocaleString('ar-EG')}</td><td>${safeNotes}</td>
+                <td>
+                    <button class="btn-danger btn-delete">حذف</button>
+                    <button class="btn-success btn-restore">استرجاع</button>
+                </td>`;
+                
+                tr.querySelector('.btn-delete').addEventListener('click', () => deleteCustomerCollection(cIdx));
+                tr.querySelector('.btn-restore').addEventListener('click', () => restoreCustomerCollection(cIdx));
+                tbodyColls.appendChild(tr);
+            });
+
+            document.getElementById('stmt-cust-val').innerText = tVal.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('stmt-cust-paid').innerText = tCollected.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('stmt-cust-due').innerText = (tVal - tCollected).toLocaleString('ar-EG') + ' ج.م';
+            
+            applyTableFilter('customer-sales-table');
+            applyTableFilter('customer-collections-table');
+        }
+
+        function addSupplierPayment() {
+            let dateInput = document.getElementById('p-sup-date');
+            let date = dateInput.value;
+            let bill = document.getElementById('p-sup-bill').value;
+            let amount = parseSmartFloat(document.getElementById('p-sup-amount').value);
+            let notes = document.getElementById('p-sup-notes').value;
+            
+            if(!selectedSupplierName) { showToast('يرجى تحديد مورد أولاً', 'error'); return; }
+            if(!ValidationEngine.isValidAmount(amount) || amount <= 0) { showToast('المبلغ المدفوع غير صالح', 'error'); return; }
+
+            const paymentId = generateUUID();
+            supplierPayments.push({ id: paymentId, status: 'Active', supplier: selectedSupplierName, date, bill, amount, notes });
+            
+            addAuditRecord('CREATE', 'دفعات الموردين', paymentId, 1, `تسجيل سداد ${amount} ج.م للمورد ${selectedSupplierName}`);
+            showToast('تم حفظ دفعة السداد', 'success');
+
+            document.getElementById('p-sup-bill').value = ''; document.getElementById('p-sup-amount').value = '0'; document.getElementById('p-sup-notes').value = '';
+            dateInput.value = new Date().toISOString().split('T')[0];
+            
+            updateLastUpdated('supplier-payments-table');
+            debouncedRecalculateSystem(); 
+            selectSupplier(selectedSupplierName);
+        }
+
+        function deleteSupplierPaymentWithConfirm(idx) {
+            showCustomConfirm("⚠️ تأكيد مسح دفعة مالية:\nهل أنت متأكد من حذف دفعة السداد هذه للمورد؟ سيتم أرشفتها.", () => {
+                supplierPayments[idx].status = 'Deleted';
+                addAuditRecord('DELETE', 'دفعات الموردين', supplierPayments[idx].id, 2, 'أرشفة السداد');
+                showToast('تم مسح الدفعة', 'success');
+                updateLastUpdated('supplier-payments-table');
+                debouncedRecalculateSystem(); 
+                selectSupplier(selectedSupplierName);
+            });
+        }
+        
+        function restoreSupplierPaymentWithConfirm(idx) {
+            showCustomConfirm("هل أنت متأكد من استرجاع هذه الدفعة؟", () => {
+                supplierPayments[idx].status = 'Active';
+                addAuditRecord('RESTORE', 'دفعات الموردين', supplierPayments[idx].id, 3, 'استرجاع السداد');
+                showToast('تم الاسترجاع', 'success');
+                updateLastUpdated('supplier-payments-table');
+                debouncedRecalculateSystem(); 
+                selectSupplier(selectedSupplierName);
+            });
+        }
+
+        function addCustomerCollection() {
+            let dateInput = document.getElementById('c-cust-date');
+            let date = dateInput.value;
+            let bill = document.getElementById('c-cust-bill').value;
+            let amount = parseSmartFloat(document.getElementById('c-cust-amount').value);
+            let notes = document.getElementById('c-cust-notes').value;
+            
+            if(!selectedCustomerName) { showToast('يرجى تحديد عميل أولاً', 'error'); return; }
+            if(!ValidationEngine.isValidAmount(amount) || amount <= 0) { showToast('المبلغ المحصل غير صالح', 'error'); return; }
+
+            const collId = generateUUID();
+            customerCollections.push({ id: collId, status: 'Active', customer: selectedCustomerName, date, bill, amount, notes });
+            
+            addAuditRecord('CREATE', 'تحصيلات العملاء', collId, 1, `تسجيل تحصيل ${amount} ج.م من العميل ${selectedCustomerName}`);
+            showToast('تم حفظ دفعة التحصيل', 'success');
+
+            document.getElementById('c-cust-bill').value = ''; document.getElementById('c-cust-amount').value = '0'; document.getElementById('c-cust-notes').value = '';
+            dateInput.value = new Date().toISOString().split('T')[0];
+            
+            updateLastUpdated('customer-collections-table');
+            debouncedRecalculateSystem(); 
+            selectCustomer(selectedCustomerName);
+        }
+
+        function deleteCustomerCollection(idx) {
+            showCustomConfirm("⚠️ تأكيد مسح تحصيل:\nهل أنت متأكد من حذف هذه الدفعة للعميل؟ سيتم أرشفتها.", () => {
+                customerCollections[idx].status = 'Deleted';
+                addAuditRecord('DELETE', 'تحصيلات العملاء', customerCollections[idx].id, 2, 'أرشفة التحصيل');
+                showToast('تم مسح التحصيل', 'success');
+                updateLastUpdated('customer-collections-table');
+                debouncedRecalculateSystem(); 
+                selectCustomer(selectedCustomerName);
+            });
+        }
+        
+        function restoreCustomerCollection(idx) {
+            showCustomConfirm("هل أنت متأكد من استرجاع هذا التحصيل؟", () => {
+                customerCollections[idx].status = 'Active';
+                addAuditRecord('RESTORE', 'تحصيلات العملاء', customerCollections[idx].id, 3, 'استرجاع التحصيل');
+                showToast('تم الاسترجاع', 'success');
+                updateLastUpdated('customer-collections-table');
+                debouncedRecalculateSystem(); 
+                selectCustomer(selectedCustomerName);
+            });
+        }
+
+        function addPerfectPayment() {
+            let dateInput = document.getElementById('p-perf-date');
+            let date = dateInput.value;
+            let amount = parseSmartFloat(document.getElementById('p-perf-amount').value);
+            let notes = document.getElementById('p-perf-notes').value;
+            
+            if(!ValidationEngine.isValidAmount(amount) || amount <= 0) { showToast('المبلغ المدخل غير صالح', 'error'); return; }
+            
+            const pmtId = generateUUID();
+            perfectPayments.push({ id: pmtId, status: 'Active', date, amount, notes });
+            
+            addAuditRecord('CREATE', 'مدفوعات برفكت', pmtId, 1, `سداد مبلغ ${amount} ج.م`);
+            showToast('تم تسجيل الدفعة بنجاح', 'success');
+
+            document.getElementById('p-perf-amount').value = '0'; document.getElementById('p-perf-notes').value = '';
+            dateInput.value = new Date().toISOString().split('T')[0];
+            
+            updateLastUpdated('perfect-payments-ledger-table');
+            debouncedRecalculateSystem();
+        }
+
+        function deletePerfectPaymentWithConfirm(idx) {
+            showCustomConfirm("⚠️ تأكيد الحذف:\nهل أنت متأكد من مسح حركة السداد لشركة برفكت؟ سيتم أرشفتها.", () => {
+                perfectPayments[idx].status = 'Deleted';
+                addAuditRecord('DELETE', 'مدفوعات برفكت', perfectPayments[idx].id, 2, 'أرشفة سداد مصنعية');
+                showToast('تم حذف الحركة', 'success');
+                updateLastUpdated('perfect-payments-ledger-table');
+                debouncedRecalculateSystem();
+            });
+        }
+        
+        function restorePerfectPaymentWithConfirm(idx) {
+            showCustomConfirm("هل أنت متأكد من استرجاع حركة السداد؟", () => {
+                perfectPayments[idx].status = 'Active';
+                addAuditRecord('RESTORE', 'مدفوعات برفكت', perfectPayments[idx].id, 3, 'استرجاع سداد مصنعية');
+                showToast('تم الاسترجاع', 'success');
+                updateLastUpdated('perfect-payments-ledger-table');
+                debouncedRecalculateSystem();
+            });
+        }
+
+        const recalculateSystem = function() {
+            let totalCost = 0, cottonIn = 0, polyIn = 0;
+            let bagsIn = 0, conesIn = 0, strapsIn = 0;
+
+            document.querySelectorAll('#raw-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return; 
+                let q = parseSmartFloat(row.querySelector('.qty')?.value);
+                let p = parseSmartFloat(row.querySelector('.price')?.value);
+                let type = row.querySelector('select')?.value || '';
+                let total = q * p;
+                if(row.querySelector('.row-total')) row.querySelector('.row-total').innerText = total.toLocaleString('ar-EG', {minimumFractionDigits:2});
+                totalCost += total;
+                if (type === 'قطن') cottonIn += q;
+                if (type === 'بوليستر') polyIn += q;
+                if (type === 'شكاير') bagsIn += q;
+                if (type === 'كون') conesIn += q;
+                if (type === 'أربطة') strapsIn += q;
+            });
+
+            let totalProdQty = 0, cottonConsumed = 0, polyConsumed = 0;
+            let conesConsumedFromProduction = 0;
+            let yarnProducts = {}; 
+            let countsProductionVolume = { "6/1": 0, "8/1": 0, "10/1": 0, "12/1": 0 };
+            let hasInvalidRecipe = false;
+
+            document.querySelectorAll('#prod-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return; 
+                let prodQty = parseSmartFloat(row.querySelector('.prod-qty')?.value);
+                let rowCones = parseSmartFloat(row.querySelector('.cone-qty')?.value);
+                
+                totalProdQty += prodQty;
+                conesConsumedFromProduction += rowCones;
+
+                let rowPercentages = [];
+                row.querySelectorAll('.ingredient-row').forEach(ingRow => {
+                    let ingType = ingRow.querySelector('select').value;
+                    let pctVal = parseSmartFloat(ingRow.querySelector('.ing-pct').value);
+                    rowPercentages.push(pctVal);
+                    
+                    let ingPct = pctVal / 100;
+                    let calculatedIngWeight = prodQty * ingPct;
+
+                    if (ingType === 'قطن') cottonConsumed += calculatedIngWeight;
+                    if (ingType === 'بوليستر') polyConsumed += calculatedIngWeight;
+                });
+
+                let recipeBox = row.querySelector('.recipe-box');
+                if (!ValidationEngine.validateRecipePercentages(rowPercentages)) {
+                    hasInvalidRecipe = true;
+                    if(recipeBox) recipeBox.style.borderColor = '#ef4444';
+                } else {
+                    if(recipeBox) recipeBox.style.borderColor = '#334155';
+                }
+
+                let count = row.cells[2].querySelector('select').value;
+                let color = row.cells[3].querySelector('input').value.trim();
+                let lot = row.cells[4].querySelector('input').value.trim();
+                
+                if(count) {
+                    let key = `${count}||${color}||${lot}`;
+                    yarnProducts[key] = (yarnProducts[key] || 0) + prodQty;
+                    if(countsProductionVolume[count] !== undefined) {
+                        countsProductionVolume[count] += prodQty;
+                    }
+                }
+            });
+
+            if (hasInvalidRecipe && !window.recipeWarningShown) {
+                showToast('تحذير: بعض التركيبات مجموع نسبها لا يساوي 100%', 'error');
+                window.recipeWarningShown = true;
+                setTimeout(() => window.recipeWarningShown = false, 5000); 
+            }
+
+            let cfgConesPerBag = parseSmartFloat(document.getElementById('cfg-cones-per-bag').value) || 12;
+            let cfgConeWeight = parseSmartFloat(document.getElementById('cfg-cone-weight').value) || 0.05;
+            let calculatedBagsConsumed = conesConsumedFromProduction / cfgConesPerBag;
+            let calculatedConesWeightConsumed = conesConsumedFromProduction * cfgConeWeight;
+            let calculatedStrapsConsumed = calculatedBagsConsumed * 0.03; 
+
+            document.getElementById('inv-bags-qty').innerText = Math.round(bagsIn - calculatedBagsConsumed).toLocaleString('ar-EG') + ' قطعة';
+            document.getElementById('inv-bags-sub').innerText = `الوارد: ${bagsIn.toLocaleString('ar-EG')} | المستهلك: ${Math.round(calculatedBagsConsumed).toLocaleString('ar-EG')}`;
+
+            document.getElementById('inv-cones-qty').innerText = (conesIn - calculatedConesWeightConsumed).toFixed(2).toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('inv-cones-sub').innerText = `الوارد: ${conesIn.toLocaleString('ar-EG')} كجم | المستهلك: ${conesConsumedFromProduction.toLocaleString('ar-EG')} قطعة`;
+
+            document.getElementById('inv-straps-qty').innerText = (strapsIn - calculatedStrapsConsumed).toFixed(2).toLocaleString('ar-EG') + ' كجم';
+
+            let totalExpensesHandled = 0;
+            document.querySelectorAll('#expenses-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return;
+                totalExpensesHandled += parseSmartFloat(row.querySelector('.exp-amount')?.value);
+            });
+            document.getElementById('dash-expenses-total').innerText = totalExpensesHandled.toLocaleString('ar-EG') + ' ج.م';
+
+            let totalSalesQty = 0, yarnSales = {};
+            document.querySelectorAll('#sales-table tbody tr').forEach(row => {
+                if(row.dataset.status === 'Deleted') return;
+                let q = parseSmartFloat(row.querySelector('.sales-qty')?.value);
+                let p = parseSmartFloat(row.querySelector('.sales-price')?.value);
+                if(row.querySelector('.sales-total')) row.querySelector('.sales-total').innerText = (q * p).toLocaleString('ar-EG', {minimumFractionDigits:2});
+                totalSalesQty += q;
+
+                let count = row.cells[1].querySelector('select').value;
+                let color = row.cells[2].querySelector('input').value.trim();
+                let lot = row.cells[3].querySelector('input').value.trim();
+                if(count) {
+                    let key = `${count}||${color}||${lot}`;
+                    yarnSales[key] = (yarnSales[key] || 0) + q;
+                }
+            });
+
+            let rates = {
+                "6/1": parseSmartFloat(document.getElementById('cost-6-1').value),
+                "8/1": parseSmartFloat(document.getElementById('cost-8-1').value),
+                "10/1": parseSmartFloat(document.getElementById('cost-10-1').value),
+                "12/1": parseSmartFloat(document.getElementById('cost-12-1').value)
+            };
+
+            let calculatedTotalProcessingFees = 0;
+            const tbodyBreakdown = document.getElementById('tbody-perfect-counts-breakdown');
+            tbodyBreakdown.innerHTML = '';
+
+            for (let c in countsProductionVolume) {
+                let vol = countsProductionVolume[c];
+                let rate = rates[c];
+                let subCost = vol * rate;
+                calculatedTotalProcessingFees += subCost;
+
+                tbodyBreakdown.innerHTML += `<tr><td><b>نمرة ${c}</b></td><td>${vol.toLocaleString('ar-EG')} كجم</td><td>${rate.toLocaleString('ar-EG')} جنيه</td><td>${subCost.toLocaleString('ar-EG')} ج.م</td></tr>`;
+            }
+
+            let totalPerfectPaid = 0;
+            let tbodyPerfLedger = document.querySelector('#perfect-payments-ledger-table tbody');
+            tbodyPerfLedger.innerHTML = '';
+            perfectPayments.forEach((p, pIdx) => {
+                let isDeleted = p.status === 'Deleted';
+                if(!isDeleted) totalPerfectPaid += p.amount;
+                
+                let safeDate = ValidationEngine.sanitizeText(p.date);
+                let safeNotes = ValidationEngine.sanitizeText(p.notes);
+
+                let tr = document.createElement('tr');
+                if(isDeleted) tr.classList.add('deleted-row');
+                
+                tr.innerHTML = `<td>${safeDate}</td><td>${p.amount.toLocaleString('ar-EG')}</td><td>${safeNotes}</td>
+                <td>
+                    <button class="btn-danger btn-delete">حذف</button>
+                    <button class="btn-success btn-restore">استرجاع</button>
+                </td>`;
+                
+                tr.querySelector('.btn-delete').addEventListener('click', () => deletePerfectPaymentWithConfirm(pIdx));
+                tr.querySelector('.btn-restore').addEventListener('click', () => restorePerfectPaymentWithConfirm(pIdx));
+                tbodyPerfLedger.appendChild(tr);
+            });
+            applyTableFilter('perfect-payments-ledger-table');
+
+            document.getElementById('perf-total-fees').innerText = calculatedTotalProcessingFees.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('perf-total-paid-sheet').innerText = totalPerfectPaid.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('perf-total-due').innerText = (calculatedTotalProcessingFees - totalPerfectPaid).toLocaleString('ar-EG') + ' ج.م';
+
+            document.getElementById('dash-perf-paid').innerText = totalPerfectPaid.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('dash-perf-due').innerText = "باقي ليهم بذمتنا: " + (calculatedTotalProcessingFees - totalPerfectPaid).toLocaleString('ar-EG') + ' ج.م';
+
+            let grandTotalProjectSpent = totalCost + totalPerfectPaid + totalExpensesHandled;
+            document.getElementById('dash-grand-spent').innerText = grandTotalProjectSpent.toLocaleString('ar-EG') + ' ج.م';
+
+            document.getElementById('dash-cotton-in').innerText = cottonIn.toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-cotton-out').innerText = Math.round(cottonConsumed).toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-cotton-stock').innerText = Math.round(cottonIn - cottonConsumed).toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-poly-in').innerText = polyIn.toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-poly-out').innerText = Math.round(polyConsumed).toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-poly-stock').innerText = Math.round(polyIn - polyConsumed).toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-total-cost').innerText = totalCost.toLocaleString('ar-EG', {maximumFractionDigits:2}) + ' ج.م';
+            document.getElementById('dash-total-prod').innerText = totalProdQty.toLocaleString('ar-EG') + ' كجم';
+            document.getElementById('dash-floor-stock').innerText = (totalProdQty - totalSalesQty).toLocaleString('ar-EG') + ' كجم';
+
+            const stockTbody = document.getElementById('stock-table').getElementsByTagName('tbody')[0];
+            let allKeys = new Set([...Object.keys(yarnProducts), ...Object.keys(yarnSales)]);
+            stockTbody.innerHTML = allKeys.size === 0 ? `<tr><td colspan="6" style="text-align:center; color:#64748b;">سيظهر جرد المخزن تلقائياً بناءً على النمر واللوطات المدخلة.</td></tr>` : '';
+            
+            allKeys.forEach(key => {
+                let [count, color, lot] = key.split('||');
+                let prod = yarnProducts[key] || 0;
+                let sold = yarnSales[key] || 0;
+                let avail = prod - sold;
+                
+                let safeColor = ValidationEngine.sanitizeText(color);
+                let safeLot = ValidationEngine.sanitizeText(lot);
+
+                stockTbody.innerHTML += `<tr><td><b>${count}</b></td><td>${safeColor||'-'}</td><td>${safeLot||'-'}</td><td>${prod.toLocaleString('ar-EG')}</td><td>${sold.toLocaleString('ar-EG')}</td><td style="font-weight:bold; color:${avail>=0?'#34d399':'#ef4444'}">${avail.toLocaleString('ar-EG')} كجم</td></tr>`;
+            });
+            applyTableFilter('stock-table');
+
+            renderSupplierBlocks();
+            renderCustomerBlocks();
+            
+            debouncedSaveSystemData();
+        };
+
+        const debouncedRecalculateSystem = debounce(recalculateSystem, 250);
+
+        window.onload = function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('p-sup-date').value = today;
+            document.getElementById('c-cust-date').value = today;
+            document.getElementById('p-perf-date').value = today;
+            
+            const savedUser = localStorage.getItem('erp_username');
+            if(savedUser) document.getElementById('app-username-input').value = savedUser;
+
+            document.getElementById('app-pass-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') checkPassword();
+            });
+            document.getElementById('app-username-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('app-pass-input').focus();
+            });
+
+            initToolbars();
+
+            const hasData = hydrateFromState();
+            if (!hasData) {
+                addRow('raw-table', null, true);
+                addRow('prod-table', null, true);
+                addRow('sales-table', null, true);
+                addRow('expenses-table', null, true);
+            }
+            
+            recalculateSystem();
+            syncDataFromSheets();
+        }
+    </script>
+</body>
+</html>
